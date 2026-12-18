@@ -5,7 +5,7 @@ A fast personal portfolio with a secure admin dashboard. The public site is
 hand-written HTML, CSS and JavaScript. Content is served by small serverless
 functions (also runnable locally with `npm run dev`), and every section —
 profile, photo, projects, skills, focus areas, languages, experience,
-education, section copy and contact details — can be edited from /admin
+education, section copy and contact details — can be edited from /admin-m
 without touching code.
 
 Quick start (local)
@@ -20,12 +20,12 @@ Quick start (local)
 3. Start the local server:
      npm run dev
    Website:  http://127.0.0.1:4173/
-   Admin:    http://127.0.0.1:4173/admin
+   Admin:    http://127.0.0.1:4173/admin-m
 
    Without a Vercel Blob token, content is saved to .data/content.json and
    uploaded images to ./uploads (both are git-ignored).
 
-What you can manage from /admin
+What you can manage from /admin-m
 -------------------------------
 - Profile: full name, short name, initials, designation / role (shown
   prominently in the hero and under the photo), hero headline, hero intro,
@@ -88,7 +88,7 @@ css/style.css              Editorial design system for the public site
 js/app.js                  Content rendering, dialog, mobile menu, contact form
 js/pdf-viewer.js           Read-only PDF.js canvas viewer
 js/vendor/pdfjs/           PDF.js runtime (pdf.min.mjs + worker)
-admin.html                 Admin dashboard shell
+admin-m.html               Admin dashboard shell
 css/admin.css              Admin dashboard styles
 js/admin.js                Login, editors, modals, uploads, saving
 shared/default-content.js  Default content (single source of truth for
@@ -126,7 +126,7 @@ Deploying on Vercel
      connect it to this project.
    Vercel adds BLOB_READ_WRITE_TOKEN to the project automatically. Redeploy if
    the variable was added after the last deployment.
-4. Redeploy, then open https://<your-domain>/admin and sign in.
+4. Redeploy, then open https://<your-domain>/admin-m and sign in.
 
 Without BLOB_READ_WRITE_TOKEN in production, the API cannot persist changes
 (serverless filesystems are read-only), so connect the Blob store before
@@ -149,7 +149,7 @@ Security notes
 - State-changing API calls require a valid session and a same-origin request.
 - Content is validated and sanitised on every save; unsafe URLs such as
   javascript: links are dropped.
-- /admin and /api are excluded from search engines and marked no-store.
+- /admin-m and /api are excluded from search engines and marked no-store.
 
 Local preview of the public site only
 -------------------------------------

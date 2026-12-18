@@ -177,7 +177,7 @@ async function serveStatic(req, res, pathname) {
   res.setHeader("Cache-Control", isDevFresh ? "no-store" : "public, max-age=60");
   res.setHeader("X-Content-Type-Options", "nosniff");
 
-  if (relative.startsWith("admin") || relative === "admin.html") {
+  if (relative === "admin-m" || relative === "admin-m.html" || relative.startsWith("admin-m/")) {
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
   }
   if (ext === ".pdf") {
@@ -263,5 +263,5 @@ await loadEnvFile();
 const port = Number.parseInt(process.env.PORT || "4173", 10);
 server.listen(port, "127.0.0.1", () => {
   console.log(`Portfolio dev server running at http://127.0.0.1:${port}`);
-  console.log(`Admin dashboard:              http://127.0.0.1:${port}/admin`);
+  console.log(`Admin dashboard:              http://127.0.0.1:${port}/admin-m`);
 });

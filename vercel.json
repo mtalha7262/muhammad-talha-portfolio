@@ -11,14 +11,14 @@
       ]
     },
     {
-      "source": "/admin",
+      "source": "/admin-m",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
         { "key": "Cache-Control", "value": "no-store" }
       ]
     },
     {
-      "source": "/admin.html",
+      "source": "/admin-m.html",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
         { "key": "Cache-Control", "value": "no-store" }

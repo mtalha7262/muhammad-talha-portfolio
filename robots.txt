@@ -1,6 +1,6 @@
 User-agent: *
 Allow: /
-Disallow: /admin
+Disallow: /admin-m
 Disallow: /api/
 
 Sitemap: https://muhammad-talha-portfolio-ebon.vercel.app/sitemap.xml

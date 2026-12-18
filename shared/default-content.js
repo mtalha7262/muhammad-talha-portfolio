@@ -2,7 +2,7 @@
    Default site content — single source of truth.
    Imported by the server (lib/content.js) as the fallback document and by
    the browser (js/app.js) when the content API is unreachable.
-   Everything here is editable from the admin dashboard (/admin).
+   Everything here is editable from the admin dashboard (/admin-m).
    ========================================================================== */
 
 export const defaultContent = {
