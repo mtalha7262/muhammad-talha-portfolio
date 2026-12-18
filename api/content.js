@@ -8,7 +8,7 @@ import { MAX_CONTENT_BYTES, getContent, saveContent } from "../lib/content.js";
 export default async function handler(req, res) {
   try {
     if (req.method === "GET" || req.method === "HEAD") {
-      const content = await getContent();
+      const content = await getContent(req);
       return sendJson(res, 200, { content });
     }
 
@@ -19,7 +19,7 @@ export default async function handler(req, res) {
 
       const body = await readJsonBody(req, MAX_CONTENT_BYTES + 32 * 1024);
       const payload = body && typeof body === "object" && body.content ? body.content : body;
-      const result = await saveContent(payload);
+      const result = await saveContent(payload, req);
 
       return sendJson(res, 200, {
         content: result.content,

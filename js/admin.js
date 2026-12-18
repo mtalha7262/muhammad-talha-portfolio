@@ -469,18 +469,24 @@ function uploadViaApi(blob, filename, { onProgress } = {}) {
 
 /* Large media (video / PDF) through Vercel Blob: the browser asks
    /api/blob-upload?plan=1 where the file will live, then uploads straight to
-   the Blob store with a short-lived client token from the same route. */
+   the Blob store. Two flavours, chosen by the server:
+     - "presigned": OIDC store connection (the default). The route signs a
+       short-lived delegation with issueSignedToken and the browser PUTs to a
+       presigned URL (uploadPresigned).
+     - "blob": a BLOB_READ_WRITE_TOKEN is configured. The route hands out a
+       client token and the browser uses upload(). */
 async function uploadMediaViaBlob(file, { onProgress } = {}) {
   const kind = mediaKindOf(file);
   const contentType = mediaMimeFor(kind, file);
+  const clientPayload = JSON.stringify({ contentType });
 
   const planResponse = await fetch("/api/blob-upload?plan=1", {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      type: "blob.generate-client-token",
-      payload: { pathname: file.name || "file", clientPayload: JSON.stringify({ contentType }), multipart: false }
+      type: "blob.generate-presigned-url",
+      payload: { pathname: file.name || "file", clientPayload, multipart: false }
     })
   });
   const plan = await planResponse.json().catch(() => ({}));
@@ -488,7 +494,7 @@ async function uploadMediaViaBlob(file, { onProgress } = {}) {
     throw uploadError("Your session has expired.", "unauthenticated");
   }
   if (planResponse.status === 503 || plan.code === "blob-unconfigured") {
-    throw uploadError("Vercel Blob is not connected.", "blob-unconfigured");
+    throw uploadError(plan.error || "Vercel Blob is not connected.", "blob-unconfigured");
   }
   if (planResponse.status === 413) {
     throw uploadError("Vercel does not allow files larger than 4 MB without a Blob store. Connect Vercel Blob to upload videos and large PDFs.");
@@ -500,16 +506,18 @@ async function uploadMediaViaBlob(file, { onProgress } = {}) {
     throw uploadError(`${kind === "pdf" ? "PDFs" : "Videos"} can be up to ${formatBytes(plan.maxBytes)}.`);
   }
 
-  const { upload } = await loadBlobClient();
+  const { upload, uploadPresigned } = await loadBlobClient();
   onProgress?.(1);
-  const result = await upload(plan.pathname, file, {
+  const options = {
     access: "public",
     contentType,
     handleUploadUrl: "/api/blob-upload",
-    clientPayload: JSON.stringify({ contentType }),
+    clientPayload,
     multipart: file.size > 8 * 1024 * 1024,
     onUploadProgress: ({ percentage }) => onProgress?.(Math.min(99, Math.round(percentage)))
-  });
+  };
+  const uploadFn = plan.mode === "presigned" ? uploadPresigned : upload;
+  const result = await uploadFn(plan.pathname, file, options);
   onProgress?.(100);
   return result.url;
 }

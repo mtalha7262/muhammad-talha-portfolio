@@ -1,18 +1,35 @@
-/* POST /api/blob-upload — Vercel Blob client-upload handshake (admin only).
+/* POST /api/blob-upload — Vercel Blob browser-upload handshake (admin only).
    The admin dashboard uploads large files (videos, PDFs) straight from the
-   browser to the Blob store. This route only:
-     1. checks the admin session + same-origin, then hands out a short-lived
-        client token restricted to uploads/ with an allowed content type and
-        size cap (handleUpload → blob.generate-client-token); or
-     2. acknowledges the Blob "upload completed" callback (no onUploadCompleted:
-        the URL is applied by the admin when it saves the project).
-   401 is returned for an unauthenticated token request. The Blob callback is
-   signed by Vercel, not by our cookie, so it is answered with 200. */
+   browser to the Blob store. This route only authorises them:
 
-import { handleUpload } from "@vercel/blob/client";
+     POST /api/blob-upload?plan=1
+       body { type: "blob.generate-client-token"|"blob.generate-presigned-url",
+              payload: { pathname, clientPayload: "{\"contentType\":…}", multipart } }
+       -> { pathname, contentType, maxBytes, mode: "blob"|"presigned" }
+       The admin asks this before uploading so it knows where the file will
+       live (the pathname is assigned here, never by the browser).
+
+     POST /api/blob-upload
+       body { type: "blob.generate-client-token", … }   (BLOB_READ_WRITE_TOKEN)
+         -> { type, clientToken }          classic client token (read-write token)
+       body { type: "blob.generate-presigned-url", … }  (OIDC, the default)
+         -> { type, presignedUrlPayload }  signed PUT / multipart URL material
+
+     POST /api/blob-upload  { type: "blob.upload-completed", … }
+       Vercel Blob's "upload completed" webhook. It is signed by Vercel (not by
+       our cookie) and carries no authority — the admin applies the returned
+       URL itself when the project is saved — so it is acknowledged with 200.
+
+   401 is returned for an unauthenticated token request. Whichever credential
+   the project has decides the flavour: OIDC (BLOB_STORE_ID + VERCEL_OIDC_TOKEN,
+   injected automatically by Vercel when the store is connected — the default)
+   or an optional BLOB_READ_WRITE_TOKEN. */
+
+import { handleUpload, handleUploadPresigned } from "@vercel/blob/client";
+import { issueSignedToken } from "@vercel/blob";
 import { HttpError, assertSameOrigin, handleError, readJsonBody, sendJson } from "../lib/http.js";
 import { getSession } from "../lib/auth.js";
-import { hasBlobToken } from "../lib/storage.js";
+import { hasBlobStorage, hasBlobToken, hasBlobUploads, oidcToken } from "../lib/storage.js";
 
 /* Vercel serverless functions accept request bodies up to 4.5 MB, and the
    upload-completed callback carries the blob metadata, so keep this small. */
@@ -23,6 +40,10 @@ const MEDIA_RULES = {
   "video/webm": { ext: "webm", maxBytes: 1024 * 1024 * 1024 },
   "application/pdf": { ext: "pdf", maxBytes: 50 * 1024 * 1024 } // 50 MB
 };
+
+/* How long a signed upload URL stays valid once issued (the browser starts the
+   upload immediately after receiving it). */
+const UPLOAD_URL_TTL_MS = 60 * 60 * 1000;
 
 /**
  * Turns the pathname the browser asked for into a safe one under uploads/.
@@ -61,6 +82,10 @@ function resolveUpload(pathname, clientPayload) {
   return { pathname: `uploads/${base}-${unique}.${ext}`, contentType, rule };
 }
 
+function isUploadCompleted(body) {
+  return body?.type === "blob.upload-completed";
+}
+
 export default async function handler(req, res) {
   try {
     if (req.method !== "POST") {
@@ -76,7 +101,7 @@ export default async function handler(req, res) {
     // (No session/cookie here on purpose: browsers strip the session cookie
     // from cross-site POSTs, so a CSRF check on this callback would only ever
     // fail; it carries no authority.)
-    if (body?.type === "blob.upload-completed") {
+    if (isUploadCompleted(body)) {
       return sendJson(res, 200, { type: "blob.upload-completed", response: "ok" });
     }
 
@@ -89,25 +114,73 @@ export default async function handler(req, res) {
         code: "unauthenticated"
       });
     }
-    if (!hasBlobToken()) {
+    if (!hasBlobStorage(req)) {
       return sendJson(res, 503, {
-        error: "Vercel Blob is not connected. Add BLOB_READ_WRITE_TOKEN to enable large uploads.",
+        error: "Vercel Blob is not connected. Connect a Blob store to this Vercel project to enable large uploads.",
         code: "blob-unconfigured"
       });
     }
 
+    // Without a read-write token the handshake is the OIDC presigned flow,
+    // which also needs the store's webhook public key (BLOB_WEBHOOK_PUBLIC_KEY,
+    // injected together with BLOB_STORE_ID).
+    const presigned = !hasBlobToken();
+    if (presigned && !hasBlobUploads(req)) {
+      return sendJson(res, 503, {
+        error: "Vercel Blob is connected, but the upload signing key (BLOB_WEBHOOK_PUBLIC_KEY) is missing. Redeploy the project from the Vercel dashboard so it picks up the current environment variables.",
+        code: "blob-unconfigured"
+      });
+    }
+
+    // The admin asks where a file will be stored before uploading, because the
+    // client must pass the exact pathname the token allows.
     const requestUrl = new URL(req.url, "http://localhost");
     if (requestUrl.searchParams.get("plan") === "1") {
-      // The admin asks where a file will be stored before calling upload(),
-      // because the client must pass the exact pathname the token allows.
       const payload = body?.payload || {};
       const plan = resolveUpload(payload.pathname, payload.clientPayload);
       return sendJson(res, 200, {
         pathname: plan.pathname,
         contentType: plan.contentType,
         maxBytes: plan.rule.maxBytes,
-        mode: "blob"
+        mode: presigned ? "presigned" : "blob"
       });
+    }
+
+    if (presigned) {
+      /* OIDC / presigned uploads: ask the Blob API for a short-lived signed
+         delegation scoped to this one pathname, content type and size, then
+         let handleUploadPresigned hand the browser a presigned PUT URL (or
+         multipart POST when it asked for multipart). */
+      const result = await handleUploadPresigned({
+        request: req,
+        body,
+        getSignedToken: async (pathname, clientPayload) => {
+          const { contentType, rule } = resolveUpload(pathname, clientPayload);
+          const token = await issueSignedToken({
+            pathname,
+            operations: ["put"],
+            allowedContentTypes: [contentType],
+            maximumSizeInBytes: rule.maxBytes,
+            validUntil: Date.now() + UPLOAD_URL_TTL_MS,
+            // Pass the OIDC token explicitly: Vercel sends it either in the
+            // function environment or as a request header, and the SDK cannot
+            // read the header on its own.
+            oidcToken: oidcToken(req) || undefined,
+            storeId: process.env.BLOB_STORE_ID || undefined
+          });
+          return {
+            token,
+            urlOptions: {
+              allowedContentTypes: [contentType],
+              maximumSizeInBytes: rule.maxBytes,
+              addRandomSuffix: false,
+              allowOverwrite: false,
+              cacheControlMaxAge: 60 * 60 * 24 * 30
+            }
+          };
+        }
+      });
+      return sendJson(res, 200, result);
     }
 
     const result = await handleUpload({

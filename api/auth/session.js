@@ -2,7 +2,7 @@
 
 import { handleError, sendJson } from "../../lib/http.js";
 import { getSession, isAuthConfigured } from "../../lib/auth.js";
-import { storageMode } from "../../lib/storage.js";
+import { storageMode, hasBlobUploads } from "../../lib/storage.js";
 
 // Mirrors api/blob-upload.js and api/upload.js so the admin can explain limits
 // before a file is picked.
@@ -18,7 +18,11 @@ export default async function handler(req, res) {
     }
 
     const session = getSession(req);
-    const storage = storageMode();
+    const storage = storageMode(req);
+    // Blob is connected (OIDC or a read-write token) → large uploads go
+    // straight to Blob. The webhook key is needed to sign them, so without it
+    // the admin falls back to the 4 MB endpoint and says why.
+    const blobUploads = storage === "blob" && hasBlobUploads(req);
     sendJson(res, 200, {
       authenticated: Boolean(session),
       configured: isAuthConfigured(),
@@ -27,8 +31,8 @@ export default async function handler(req, res) {
       // Blob when connected, otherwise the same 4 MB endpoint.
       uploads: {
         images: { mode: "server", maxBytes: MAX_SMALL_UPLOAD_BYTES },
-        video: storage === "blob" ? { mode: "blob", maxBytes: MAX_VIDEO_BYTES } : { mode: "server", maxBytes: MAX_SMALL_UPLOAD_BYTES },
-        pdf: storage === "blob" ? { mode: "blob", maxBytes: MAX_PDF_BYTES } : { mode: "server", maxBytes: MAX_SMALL_UPLOAD_BYTES }
+        video: blobUploads ? { mode: "blob", maxBytes: MAX_VIDEO_BYTES } : { mode: "server", maxBytes: MAX_SMALL_UPLOAD_BYTES },
+        pdf: blobUploads ? { mode: "blob", maxBytes: MAX_PDF_BYTES } : { mode: "server", maxBytes: MAX_SMALL_UPLOAD_BYTES }
       },
       expiresAt: session ? new Date(session.exp * 1000).toISOString() : null
     });

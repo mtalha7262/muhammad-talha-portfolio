@@ -64,7 +64,7 @@ export default async function handler(req, res) {
     if (req.method === "DELETE") {
       const requestUrl = new URL(req.url, "http://localhost");
       const target = requestUrl.searchParams.get("url") || "";
-      const deleted = await deleteUploadedFile(target);
+      const deleted = await deleteUploadedFile(target, req);
       return sendJson(res, 200, { deleted });
     }
 
@@ -93,7 +93,7 @@ export default async function handler(req, res) {
       throw new HttpError(415, "The file content does not match its declared type.");
     }
 
-    const saved = await saveUploadedImage(buffer, detected.ext, detected.mime);
+    const saved = await saveUploadedImage(buffer, detected.ext, detected.mime, req);
     return sendJson(res, 201, { url: saved.url, pathname: saved.pathname, mode: saved.mode, bytes: buffer.length });
   } catch (error) {
     handleError(res, error);

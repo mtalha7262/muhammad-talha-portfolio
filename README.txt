@@ -22,9 +22,9 @@ Quick start (local)
    Website:  http://127.0.0.1:4173/
    Admin:    http://127.0.0.1:4173/admin-m
 
-   Without a Vercel Blob token, content is saved to .data/content.json and
+   Without a connected Blob store, content is saved to .data/content.json and
    uploaded files to ./uploads (both are git-ignored). Local uploads are capped
-   at 4 MB by the dev server; large videos/PDFs need the Blob token (see
+   at 4 MB by the dev server; large videos/PDFs need the Blob store (see
    "Videos & PDFs" below).
 
 Run in VS Code
@@ -78,16 +78,16 @@ Videos & PDFs (Vercel Blob)
     2. Paste a project path such as assets/p1/Portfolio_Showcase.pdf — files
        that live in the repository keep working exactly as before.
     3. Paste any https://…blob.vercel-storage.com/uploads/… URL.
-- With BLOB_READ_WRITE_TOKEN set (linked Blob store on Vercel, or in .env),
-  Upload video / Upload PDF go straight from the browser to Vercel Blob
-  (client upload, so they are not limited by Vercel's 4.5 MB request body):
+- With a Blob store connected to the project, Upload video / Upload PDF go
+  straight from the browser to Vercel Blob (so they are not limited by
+  Vercel's 4.5 MB request body):
     video  MP4 or WebM   up to 1 GB   (MOV is accepted only up to 4 MB)
     PDF    PDF           up to 50 MB
   Files are stored under uploads/ with a timestamped name; the storage badge
   in the admin header reads "Vercel Blob".
-- Without the token (local development) uploads go to POST /api/upload and are
-  saved in ./uploads; anything over 4 MB is refused with a message telling you
-  to connect Blob. The badge reads "Local files".
+- Without a Blob store (local development) uploads go to POST /api/upload and
+  are saved in ./uploads; anything over 4 MB is refused with a message telling
+  you to connect Blob. The badge reads "Local files".
 - Assigning a new file replaces the field value immediately, and the previous
   file is deleted when it was an uploaded copy under /uploads/ (files in the
   repository or any other URL are left alone). The Remove button clears the
@@ -100,20 +100,33 @@ Videos & PDFs (Vercel Blob)
 
 Connecting the codebase to your Blob store
 ------------------------------------------
-The code already speaks Vercel Blob: lib/storage.js reads
-BLOB_READ_WRITE_TOKEN from the environment, api/blob-upload.js issues the
-short-lived client tokens, and js/admin.js loads js/vendor/vercel-blob-client.js.
-There is nothing to code; you only need the token in the right place:
+There is nothing to code: lib/storage.js detects the connection and
+api/blob-upload.js authorises the browser uploads. You only need the store
+connected to the project and a fresh deployment.
+
 1. On Vercel: Storage -> your Blob store -> Connect to project (choose the
-   project, Production + Preview). Vercel then injects BLOB_READ_WRITE_TOKEN
-   into Project -> Settings -> Environment Variables.
+   project, Production + Preview). Vercel injects the store's environment
+   variables into Project -> Settings -> Environment Variables:
+     BLOB_STORE_ID              the store this project writes to
+     BLOB_WEBHOOK_PUBLIC_KEY    used to sign and verify upload URLs
+     BLOB_READ_WRITE_TOKEN      optional; only present if you asked for it
 2. Redeploy the project — environment variables are captured at deploy time,
    so a store connected after the last deployment needs a fresh deploy.
+   (Vercel's own hint: redeploy each project before revoking a token.)
 3. Open /admin-m: the badge should read "Vercel Blob" and the project editor
    hints "goes straight to Vercel Blob".
-For local development you can also run `vercel env pull .env` (or copy the
-token from the Vercel dashboard into .env); leave it empty to keep using
-./uploads.
+
+Two ways the code talks to the store, both supported:
+- OIDC (the default since Vercel Blob switched to it). Vercel injects
+  BLOB_STORE_ID plus a rotating VERCEL_OIDC_TOKEN into the function
+  environment. The server signs a short-lived, single-file delegation
+  (issueSignedToken) and the browser PUTs to a presigned URL — no long-lived
+  token ever leaves the server.
+- A read-write token (BLOB_READ_WRITE_TOKEN), if you keep one. The server
+  then issues classic client tokens instead.
+If both are present the read-write token is used; the OIDC path stays the
+fallback. For local development you can run `vercel env pull .env`; leave the
+Blob variables empty to keep using ./uploads.
 
 Rebuilding the vendored Blob client (only if you upgrade @vercel/blob)
   npx esbuild scripts/blob-client-entry.js --bundle --format=esm \
@@ -173,7 +186,9 @@ api/auth/logout.js         POST  — sign out
 api/auth/session.js        GET   — session status
 api/content.js             GET   — public content; PUT — save (admin only)
 api/upload.js              POST  — image / small media upload (admin only); DELETE — remove
-api/blob-upload.js         POST  — Vercel Blob client-upload token (admin only)
+api/blob-upload.js         POST  — Vercel Blob upload authorisation (admin only):
+                                  client token (read-write token) or presigned
+                                  URL (OIDC)
 server.js                  Local dev server (static files + API routes)
 scripts/hash-password.mjs  Generates ADMIN_PASSWORD_HASH / SESSION_SECRET
 assets/p1, p2, p3          Project thumbnails, walkthrough videos, PDFs
@@ -195,10 +210,11 @@ Deploying on Vercel
 3. Create the storage for content and images:
      Vercel Dashboard → Storage → Create → Blob → choose public access →
      connect it to this project.
-   Vercel adds BLOB_READ_WRITE_TOKEN to the project automatically. Redeploy if
-   the variable was added after the last deployment.
-   The same token powers: content storage, images, and direct video/PDF
-   uploads (up to 1 GB / 50 MB).
+   Vercel adds BLOB_STORE_ID and BLOB_WEBHOOK_PUBLIC_KEY to the project
+   automatically (plus BLOB_READ_WRITE_TOKEN if you ask for one). Redeploy if
+   the variables were added after the last deployment.
+   The store powers: content storage, images, and direct video/PDF uploads
+   (up to 1 GB / 50 MB).
 4. Redeploy, then open https://<your-domain>/admin-m and sign in. The header
    badge should read "Vercel Blob".
 
@@ -211,7 +227,7 @@ Deploy from the terminal with the Vercel CLI (optional, instead of GitHub)
 4. vercel          -> preview deployment
    vercel --prod   -> production deployment (no build step is needed)
 
-Without BLOB_READ_WRITE_TOKEN in production, the API cannot persist changes
+Without a connected Blob store in production, the API cannot persist changes
 (serverless filesystems are read-only), so connect the Blob store before
 editing on the live site. A Blob store is free on the Hobby plan (1 GB storage
 and generous operations).
