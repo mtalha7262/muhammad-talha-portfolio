@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "hash-password": "node scripts/hash-password.mjs"
+    "hash-password": "node scripts/hash-password.mjs",
+    "upload-assets": "node scripts/upload-assets-to-blob.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^2.0.0",

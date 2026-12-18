@@ -120,6 +120,22 @@ Where the media lives (not in the repository)
 - If a Blob URL is later deleted, the site falls back to the same placeholder
   (image tiles) rather than showing a broken-image icon.
 
+Moving the existing files to Blob in one command
+------------------------------------------------
+The folders assets/ and images/ are still on your disk (they are git-ignored,
+so they never reach GitHub). To push them to Blob while keeping the same
+paths — e.g. assets/p1/Portfolio_Showcase_Video.mp4 ->
+
+    set BLOB_READ_WRITE_TOKEN=vercel_blob_rw_…     # Windows
+    npm run upload-assets -- --dry-run             # preview the file list
+    npm run upload-assets                          # upload everything
+    npm run upload-assets -- --print-urls          # also print each URL
+
+Create the token in Vercel -> Storage -> your Blob store -> Store settings ->
+Tokens. The script prints the public URL of every uploaded file; paste those
+URLs into the matching fields in /admin-m and press "Save changes". When you
+are done the local folders can be deleted — nothing references them any more.
+
 Connecting the codebase to your Blob store
 ------------------------------------------
 There is nothing to code: lib/storage.js detects the connection and
@@ -213,6 +229,7 @@ api/blob-upload.js         POST  — Vercel Blob upload authorisation (admin onl
                                   URL (OIDC)
 server.js                  Local dev server (static files + API routes)
 scripts/hash-password.mjs  Generates ADMIN_PASSWORD_HASH / SESSION_SECRET
+scripts/upload-assets-to-blob.mjs  Uploads assets/ and images/ to Vercel Blob
 vercel.json                Clean URLs, security headers, caching
 robots.txt / sitemap.xml   Search engine basics (admin + api disallowed)
 
