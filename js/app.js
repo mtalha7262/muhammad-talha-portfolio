@@ -725,7 +725,7 @@ function initChrome() {
   /* Active nav link */
   const navLinks = $$(".desktop-nav a[data-nav]");
   const navTargetFor = { focus: "skills" };
-  const sections = ["experience", "work", "skills", "focus", "about", "contact"]
+  const sections = ["work", "experience", "skills", "focus", "about", "contact"]
     .map((id) => document.getElementById(id))
     .filter((section) => section && !section.hidden);
 

@@ -55,10 +55,9 @@ they are sent.
 
 Page order and motion
 ---------------------
-- The page leads with Experience (01), then Selected work (02), More from the
+- The page leads with Selected work (01), then Experience (02), More from the
   lab (03), Skills & stack (04), Beyond the core (05), About (06) and Contact
-  (07) — roles and achievements come first for a professional, company-style
-  read.
+  (07) — flagship projects first, followed by roles and achievements.
 - The hero shows the designation and hiring message side by side, with a
   "Hire me" call to action in the hero, header and mobile menu.
 - Motion is subtle and fast: a staggered hero entrance, fade/slide-in on
