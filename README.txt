@@ -1,55 +1,140 @@
-Muhammad Talha Sheraz — Portfolio
-==================================
+Muhammad Talha Sheraz — Portfolio + Admin Dashboard
+===================================================
 
-A fast, dependency-free static portfolio built with hand-written HTML, CSS and JavaScript.
-No build step is required and it deploys directly to Vercel.
+A fast personal portfolio with a secure admin dashboard. The public site is
+hand-written HTML, CSS and JavaScript. Content is served by small serverless
+functions (also runnable locally with `npm run dev`), and every section —
+profile, photo, projects, skills, languages, experience, education, section
+copy and contact details — can be edited from /admin without touching code.
 
-Structure
----------
-index.html                         Main page: hero, selected work, about, experience, stack, contact
-css/style.css                      Complete design system, layout, animations and responsive rules
-js/app.js                          Navigation, reveal animations, counters, project dialog and contact form
-assets/p1/                         Nexus — thumbnail, walkthrough video and 25-page feature deck
-assets/p2/                         SalesAgent — thumbnail, walkthrough video and 27-screen feature guide
-assets/p3/                         enViz — thumbnail, walkthrough video and 17-feature platform guide
-assets/resume/                     Latest resume PDF used by every "Resume" button
-images/profile.jpg                 Hero portrait
-images/                            Older project thumbnails used in "More from the lab"
-favicon.svg                        Site icon
-vercel.json                        Clean URLs and long-lived caching for /assets
-robots.txt / sitemap.xml           Search engine basics
-
-How to edit content
+Quick start (local)
 -------------------
-1. Text, experience, skills and project cards live in index.html.
-2. Case-study dialog details (highlights, stack, video, poster and PDF paths) live in the
-   `projects` object near the top of the project dialog section in js/app.js.
-3. Colours, fonts, spacing and breakpoints are defined at the top of css/style.css.
-4. To replace a project video, poster or PDF, keep the same file name in assets/pN/ or update
-   the paths in both index.html and js/app.js.
+1. Install dependencies (Node 20 or newer):
+     npm install
+2. Create your local environment file and generate credentials:
+     cp .env.example .env
+     npm run hash-password -- "your-long-admin-password"
+     node scripts/hash-password.mjs --secret
+   Paste the printed ADMIN_PASSWORD_HASH and SESSION_SECRET values into .env.
+3. Start the local server:
+     npm run dev
+   Website:  http://127.0.0.1:4173/
+   Admin:    http://127.0.0.1:4173/admin
 
-Project showcase
-----------------
-- Clicking a project thumbnail or "Open case study" opens an accessible <dialog>.
-- The dialog loads the walkthrough video on demand (preload="metadata" on the page) and
-  releases it on close, so the 27 MB of video is not fetched on first page load.
-- Each case study links to its PDF feature deck (open in a new tab) and offers a download.
-- Deep links work too: /#project-nexus, /#project-sales and /#project-enviz.
-- "Next project" cycles through the three builds.
+   Without a Vercel Blob token, content is saved to .data/content.json and
+   uploaded images to ./uploads (both are git-ignored).
 
-Contact form
-------------
-The form posts to Formspree (https://formspree.io/f/mnnvejrn) with AJAX and a native POST
-fallback. Replace the form `action` in index.html if you switch providers. The site itself
-does not use a database.
+What you can manage from /admin
+-------------------------------
+- Profile: full name, short name, initials, role, hero headline, hero intro,
+  availability note, résumé PDF path, profile photo (upload or URL) and the
+  four quick stats under the hero.
+- About section: label, heading, paragraphs, pull quote and quick facts.
+- Projects: add, edit, reorder and delete the flagship case studies — title,
+  subtitle, category, kicker, tagline, description, highlights, stack,
+  thumbnail, walkthrough video, duration, feature-deck PDF, deck label/note,
+  optional external link and link slug.
+- Lab projects: add, edit, reorder and delete the "More from the lab" cards.
+- Skills: skill groups with title, description and skill list (JavaScript and
+  React are included).
+- Languages: spoken languages with a proficiency note (English, Urdu).
+- Experience: roles with period, current-role flag, achievements and tags.
+- Education: qualifications with institution, years and details.
+- Section headings: labels, headings and intros for every section, plus the
+  "Also fluent in" list and footer note.
+- Contact & socials: email, phone, location and social links.
+
+Changes stay as drafts in the browser until you press "Save changes". Uploaded
+images are resized (max 1600 px) and compressed to WebP in the browser before
+they are sent.
+
+Project PDFs — read-only viewer
+-------------------------------
+- All download buttons and direct PDF links for projects have been removed.
+- Clicking "Watch walkthrough" opens the case study with the walkthrough film.
+- Clicking "Read feature deck" (or the Feature deck tab) renders the PDF inside
+  the site with PDF.js: pages are painted onto canvases, there is no text
+  layer, no download/print/open buttons, and right-click, drag, copy, Ctrl+S
+  and Ctrl+P are blocked inside the viewer. Only zoom and page navigation are
+  available.
+- The PDF files still live under assets/p1, assets/p2 and assets/p3 so the
+  viewer can fetch them. They are never linked from the page.
+- PDF.js runtime files are vendored in js/vendor/pdfjs/ so the viewer works
+  without a bundler or CDN.
+
+Project structure
+-----------------
+index.html                 Public page shell (hydrated from /api/content)
+css/style.css              Editorial design system for the public site
+js/app.js                  Content rendering, dialog, mobile menu, contact form
+js/pdf-viewer.js           Read-only PDF.js canvas viewer
+js/vendor/pdfjs/           PDF.js runtime (pdf.min.mjs + worker)
+admin.html                 Admin dashboard shell
+css/admin.css              Admin dashboard styles
+js/admin.js                Login, editors, modals, uploads, saving
+shared/default-content.js  Default content (single source of truth for
+                           server defaults and browser fallback)
+lib/http.js                JSON/body/cookie helpers for API handlers
+lib/auth.js                scrypt password check, signed session cookies,
+                           login rate limiting, CSRF origin check
+lib/storage.js             Vercel Blob (production) or local files (dev)
+lib/content.js             Validation, sanitising and saving of content
+api/auth/login.js          POST  — sign in, sets HttpOnly session cookie
+api/auth/logout.js         POST  — sign out
+api/auth/session.js        GET   — session status
+api/content.js             GET   — public content; PUT — save (admin only)
+api/upload.js              POST  — image upload (admin only); DELETE — remove
+server.js                  Local dev server (static files + API routes)
+scripts/hash-password.mjs  Generates ADMIN_PASSWORD_HASH / SESSION_SECRET
+assets/p1, p2, p3          Project thumbnails, walkthrough videos, PDFs
+assets/resume/             Résumé PDF used by every "Résumé" button
+images/profile.png         Profile photo (hero + about)
+vercel.json                Clean URLs, security headers, caching
+robots.txt / sitemap.xml   Search engine basics (admin + api disallowed)
 
 Deploying on Vercel
 -------------------
-1. Push the repository to GitHub.
-2. Vercel auto-deploys every push to `main` when the GitHub integration is connected.
-3. Framework preset: Other. Build command: none. Output directory: `.` (repository root).
-4. No environment variables are needed for this static site.
+1. Push the repository to GitHub. Vercel auto-deploys every push to `main`.
+   Framework preset: Other. Build command: none. Output directory: `.`.
+   The functions in api/ are detected automatically (Node 20+).
+2. Add environment variables (Project → Settings → Environment Variables):
+     ADMIN_PASSWORD_HASH   from `npm run hash-password -- "your-password"`
+     SESSION_SECRET        from `node scripts/hash-password.mjs --secret`
+                           (at least 32 characters)
+     BLOB_READ_WRITE_TOKEN created automatically when you connect a Blob store
+3. Create the storage for content and images:
+     Vercel Dashboard → Storage → Create → Blob → choose public access →
+     connect it to this project.
+   Vercel adds BLOB_READ_WRITE_TOKEN to the project automatically. Redeploy if
+   the variable was added after the last deployment.
+4. Redeploy, then open https://<your-domain>/admin and sign in.
 
-Local preview
--------------
-Run `python -m http.server 4173` in this folder and open http://127.0.0.1:4173/.
+Without BLOB_READ_WRITE_TOKEN in production, the API cannot persist changes
+(serverless filesystems are read-only), so connect the Blob store before
+editing on the live site. A Blob store is free on the Hobby plan (1 GB storage
+and generous operations).
+
+Rotating credentials
+--------------------
+- New password: run `npm run hash-password -- "new-password"`, update
+  ADMIN_PASSWORD_HASH in Vercel (and locally), redeploy. Existing sessions stay
+  valid until they expire.
+- Force sign-out everywhere: generate a new SESSION_SECRET and redeploy.
+
+Security notes
+--------------
+- Passwords are stored only as scrypt hashes; verification is constant-time.
+- Sessions are HMAC-SHA256 signed tokens in an HttpOnly, SameSite=Lax cookie
+  (Secure on HTTPS), valid for 12 hours.
+- Sign-in attempts are rate limited (6 failures per IP per 10 minutes).
+- State-changing API calls require a valid session and a same-origin request.
+- Content is validated and sanitised on every save; unsafe URLs such as
+  javascript: links are dropped.
+- /admin and /api are excluded from search engines and marked no-store.
+
+Local preview of the public site only
+-------------------------------------
+`npm run dev` is recommended (it also serves /api/content and the admin). The
+old static-only preview (`python -m http.server`) still shows the site because
+js/app.js falls back to shared/default-content.js when the API is unreachable,
+but admin changes will not be available.

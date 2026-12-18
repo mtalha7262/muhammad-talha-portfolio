@@ -1,0 +1,19 @@
+{
+  "name": "muhammad-talha-portfolio",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal portfolio and secure admin dashboard for Muhammad Talha Sheraz.",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "hash-password": "node scripts/hash-password.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.0.0",
+    "pdfjs-dist": "^5.4.394"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
