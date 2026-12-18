@@ -323,7 +323,20 @@ export const defaultContent = {
       tagline: "From model to shipped product.",
       description:
         "Frontend, backend, databases, and deployment — the product engineering required to put intelligent systems in front of real users.",
-      items: ["React", "JavaScript", "FastAPI", "Flask", "PostgreSQL", "REST APIs", "Supabase", "Docker", "AWS", "Vercel"]
+      items: [
+        "Flutter",
+        "React",
+        "Angular",
+        "JavaScript",
+        "FastAPI",
+        "Flask",
+        "PostgreSQL",
+        "REST APIs",
+        "Supabase",
+        "Docker",
+        "AWS",
+        "Vercel"
+      ]
     }
   ],
 

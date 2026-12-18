@@ -771,7 +771,12 @@ button {
   justify-self: end;
 }
 
-.hero-figure::before {
+/* Offset frame wraps only the photo, so it never runs behind the caption. */
+.hero-photo-frame {
+  position: relative;
+}
+
+.hero-photo-frame::before {
   content: "";
   position: absolute;
   inset: 18px -18px -18px 18px;
@@ -805,7 +810,7 @@ button {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 16px;
-  margin-top: 16px;
+  margin-top: 30px;
   font-size: 0.82rem;
   color: var(--muted);
 }
@@ -2393,8 +2398,12 @@ dialog.modal[open]::backdrop {
     order: 2;
   }
 
-  .hero-figure::before {
+  .hero-photo-frame::before {
     display: none;
+  }
+
+  .hero-caption {
+    margin-top: 18px;
   }
 
   .hero-photo {
