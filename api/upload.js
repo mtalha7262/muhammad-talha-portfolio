@@ -1,17 +1,19 @@
-/* POST /api/upload — uploads an image (admin only).
-   Body: raw image bytes. Headers: Content-Type: application/octet-stream,
-   X-File-Type: image/<type>, X-File-Name: <url-encoded original name>.
-   DELETE /api/upload?url=... — removes a previously uploaded image. */
+/* POST /api/upload — uploads an image, a short video clip or a PDF (admin only).
+   Body: raw file bytes. Headers: Content-Type: application/octet-stream,
+   X-File-Type: <mime>, X-File-Name: <url-encoded original name>.
+   DELETE /api/upload?url=... — removes a previously uploaded file.
+   Files above 4 MB (Vercel's request body limit) go straight to Vercel Blob
+   through POST /api/blob-upload instead; see js/admin.js. */
 
 import { HttpError, assertSameOrigin, getHeader, handleError, readRawBody, sendJson } from "../lib/http.js";
 import { requireAuth } from "../lib/auth.js";
-import { deleteUploadedImage, normalizeImageExtension, saveUploadedImage } from "../lib/storage.js";
+import { deleteUploadedFile, normalizeImageExtension, saveUploadedImage } from "../lib/storage.js";
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB (Vercel request body limit is 4.5 MB)
 
-/** Detects the real image type from magic bytes. */
-function detectImage(buffer) {
-  if (buffer.length < 12) return null;
+/** Detects the real file type from magic bytes. */
+function detectFile(buffer) {
+  if (buffer.length < 5) return null;
 
   if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
     return { ext: "jpg", mime: "image/jpeg" };
@@ -38,6 +40,18 @@ function detectImage(buffer) {
   if (head.slice(4, 8) === "ftyp" && (head.slice(8, 12) === "avif" || head.slice(8, 12) === "avis")) {
     return { ext: "avif", mime: "image/avif" };
   }
+  // ISO base media file: bytes 4-7 are "ftyp", then the major brand.
+  if (head.slice(4, 8) === "ftyp") {
+    const brand = head.slice(8, 12);
+    if (brand === "qt  ") return { ext: "mov", mime: "video/quicktime" };
+    return { ext: "mp4", mime: "video/mp4" };
+  }
+  if (buffer.length >= 4 && buffer[0] === 0x1a && buffer[1] === 0x45 && buffer[2] === 0xdf && buffer[3] === 0xa3) {
+    return { ext: "webm", mime: "video/webm" };
+  }
+  if (head.startsWith("%PDF-")) {
+    return { ext: "pdf", mime: "application/pdf" };
+  }
   return null;
 }
 
@@ -50,7 +64,7 @@ export default async function handler(req, res) {
     if (req.method === "DELETE") {
       const requestUrl = new URL(req.url, "http://localhost");
       const target = requestUrl.searchParams.get("url") || "";
-      const deleted = await deleteUploadedImage(target);
+      const deleted = await deleteUploadedFile(target);
       return sendJson(res, 200, { deleted });
     }
 
@@ -60,16 +74,22 @@ export default async function handler(req, res) {
     }
 
     const buffer = await readRawBody(req, MAX_UPLOAD_BYTES);
-    if (!buffer.length) throw new HttpError(400, "No image data was received.");
+    if (!buffer.length) throw new HttpError(400, "No file data was received.");
 
-    const detected = detectImage(buffer);
+    const detected = detectFile(buffer);
     if (!detected) {
-      throw new HttpError(415, "Only JPG, PNG, WebP, GIF, or AVIF images are supported.");
+      throw new HttpError(415, "Only JPG, PNG, WebP, GIF, AVIF images, MP4, WebM, MOV videos, or PDF files are supported.");
     }
 
-    const claimedType = getHeader(req, "x-file-type").toLowerCase();
-    const claimedExt = normalizeImageExtension(claimedType.split("/")[1] || "");
-    if (claimedType && claimedExt && claimedExt !== detected.ext && !(claimedExt === "jpg" && detected.ext === "jpg")) {
+    const claimedType = getHeader(req, "x-file-type").split(";")[0].trim().toLowerCase();
+    const isMediaClaim = /^(video|application)\//.test(claimedType);
+    if (claimedType && !isMediaClaim) {
+      const claimedExt = normalizeImageExtension(claimedType.split("/")[1] || "");
+      if (claimedExt && claimedExt !== detected.ext) {
+        throw new HttpError(415, "The file content does not match its declared type.");
+      }
+    }
+    if (isMediaClaim && claimedType !== detected.mime && !(claimedType === "video/mp4" && detected.ext === "mov")) {
       throw new HttpError(415, "The file content does not match its declared type.");
     }
 

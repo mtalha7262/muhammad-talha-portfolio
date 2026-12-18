@@ -220,7 +220,7 @@ function imageField(root, path, { wide = false } = {}) {
     try {
       const blob = await prepareImage(file);
       progress.textContent = `Uploading ${Math.max(1, Math.round(blob.size / 1024))} KB…`;
-      const uploadedUrl = await uploadImage(blob, file.name);
+      const uploadedUrl = await uploadFile(blob, { kind: "image" });
       setPath(root, path, uploadedUrl);
       urlInput.value = uploadedUrl;
       setPreview(uploadedUrl);
@@ -249,6 +249,334 @@ function imageField(root, path, { wide = false } = {}) {
     preview,
     h("div", { class: "image-controls" }, urlInput, h("div", { class: "image-buttons" }, uploadBtn, removeBtn, progress), fileInput)
   );
+}
+
+/* Video / PDF field: pick a file, upload it (Vercel Blob when connected,
+   otherwise /api/upload for files up to 4 MB), preview it, or paste a path
+   that already lives in the project (assets/p1/…). */
+function mediaField(root, path, { kind = "video", accept, placeholder = "", hint = "" } = {}) {
+  const isPdf = kind === "pdf";
+  const preview = h("div", { class: "media-preview" });
+  const meta = h("span", { class: "media-meta" });
+  const bar = h("div", { class: "media-bar" }, h("span", { class: "media-bar-fill" }));
+  const progress = h("div", { class: "media-progress", hidden: true }, bar, meta);
+  let objectUrl = "";
+
+  const setProgress = (percent, label) => {
+    progress.hidden = false;
+    bar.style.setProperty("--percent", `${Math.max(2, Math.min(100, percent))}%`);
+    meta.textContent = label;
+  };
+
+  const setPreview = (src) => {
+    if (objectUrl) {
+      URL.revokeObjectURL(objectUrl);
+      objectUrl = "";
+    }
+    preview.replaceChildren();
+    if (!src) {
+      preview.dataset.kind = "empty";
+      preview.append(icon(isPdf ? "file" : "play"));
+      return;
+    }
+    if (isPdf) {
+      preview.dataset.kind = "pdf";
+      preview.append(h("span", { class: "media-badge" }, "PDF"), h("span", { class: "media-name" }, src.split("/").pop() || src));
+      return;
+    }
+    preview.dataset.kind = "video";
+    const video = h("video", { muted: true, playsInline: true, preload: "metadata", controls: true, src });
+    // Keep the element as-is even if the file cannot be decoded yet (a path
+    // that doesn't exist yet, or an upload that is not saved): the player
+    // shows its own controls, and a reviewer can still hit play to check.
+    preview.append(video);
+  };
+  setPreview(getPath(root, path) || "");
+
+  const urlInput = textCtl(root, path, { placeholder });
+  urlInput.addEventListener("input", () => setPreview(urlInput.value.trim()));
+
+  const fileInput = h("input", { type: "file", accept, hidden: true });
+  const limits = state.session?.uploads?.[kind];
+  const limitText = limits ? formatBytes(limits.maxBytes) : "4 MB";
+  const fileLabel = isPdf ? "PDF" : "MP4, WebM or MOV";
+  const modeText =
+    limits?.mode === "blob"
+      ? `Upload a ${fileLabel} up to ${limitText} — it goes straight to Vercel Blob. `
+      : `Upload a ${fileLabel} up to ${limitText}. ` +
+        (state.session?.storage === "blob"
+          ? ""
+          : "Larger files need Vercel Blob (connected on Vercel — local dev uses ./uploads). ");
+  const hintEl = h(
+    "span",
+    { class: "field-hint media-hint" },
+    hint ? `${hint} ` : "",
+    `${modeText}Or paste a path that already lives in the project (assets/…).`
+  );
+  const uploadBtn = h(
+    "button",
+    { type: "button", class: "btn btn-ghost btn-sm" },
+    icon("upload"),
+    isPdf ? "Upload PDF" : "Upload video"
+  );
+  const removeBtn = h("button", { type: "button", class: "btn btn-ghost btn-sm" }, "Remove");
+
+  uploadBtn.addEventListener("click", () => fileInput.click());
+
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files && fileInput.files[0];
+    fileInput.value = "";
+    if (!file) return;
+
+    const fileKind = mediaKindOf(file);
+    if (fileKind !== kind) {
+      toast(isPdf ? "Please choose a PDF file." : "Please choose an MP4, WebM or MOV video.", "error");
+      return;
+    }
+
+    uploadBtn.disabled = true;
+    removeBtn.disabled = true;
+    setProgress(0, `Uploading ${isPdf ? "PDF" : "video"} · ${formatBytes(file.size)}…`);
+    try {
+      const uploadedUrl = await uploadFile(file, {
+        onProgress: (percent) =>
+          setProgress(percent, `${percent >= 100 ? "Finishing" : "Uploading"} · ${percent}% of ${formatBytes(file.size)}`)
+      });
+      const previous = getPath(root, path);
+      setPath(root, path, uploadedUrl);
+      urlInput.value = uploadedUrl;
+      setPreview(uploadedUrl);
+      progress.hidden = true;
+      refreshDirty();
+      toast(isPdf ? "PDF uploaded. Press “Save changes” to publish." : "Video uploaded. Press “Save changes” to publish.");
+      // Replace, don't accumulate: drop the previous file if we uploaded it.
+      if (previous && previous !== uploadedUrl) deleteUploadedFile(previous);
+    } catch (error) {
+      progress.hidden = true;
+      if (error && error.code === "unauthenticated") handleSessionExpired();
+      else toast(error?.message || "The upload failed. Please try again.", "error");
+    } finally {
+      uploadBtn.disabled = false;
+      removeBtn.disabled = false;
+    }
+  });
+
+  removeBtn.addEventListener("click", () => {
+    const previous = getPath(root, path);
+    setPath(root, path, "");
+    urlInput.value = "";
+    setPreview("");
+    refreshDirty();
+    if (isUploadedByUs(previous)) deleteUploadedFile(previous);
+  });
+
+  return h(
+    "div",
+    { class: "media-field" },
+    preview,
+    h(
+      "div",
+      { class: "image-controls" },
+      urlInput,
+      h("div", { class: "image-buttons" }, uploadBtn, removeBtn),
+      progress,
+      hintEl,
+      fileInput
+    )
+  );
+}
+
+/* Small single-file media helper used when Vercel Blob is not connected
+   (local development). The browser context has no `process`, so the vendored
+   Blob client bundle (which reads process.env) is only loaded — and then only
+   `upload()` — on the Blob path. */
+function mediaKindOf(file) {
+  const type = (file?.type || "").toLowerCase();
+  if (type === "application/pdf" || /\.pdf$/i.test(file?.name || "")) return "pdf";
+  if (type.startsWith("video/") || /\.(mp4|webm|mov)$/i.test(file?.name || "")) return "video";
+  return "";
+}
+
+// Safari reports an empty type for some .webm files and QuickTime for .mp4.
+function mediaMimeFor(kind, file) {
+  const name = (file?.name || "").toLowerCase();
+  if (kind === "pdf") return "application/pdf";
+  const type = (file?.type || "").toLowerCase();
+  if (type === "video/mp4" || type === "video/webm" || type === "video/quicktime") return type;
+  if (/\.webm$/.test(name)) return "video/webm";
+  if (/\.mov$/.test(name)) return "video/quicktime";
+  return "video/mp4";
+}
+
+function formatBytes(bytes) {
+  const value = Number(bytes) || 0;
+  if (value >= 1024 * 1024 * 1024) return `${(value / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  if (value >= 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+  if (value >= 1024) return `${Math.round(value / 1024)} KB`;
+  return `${value} B`;
+}
+
+let blobClientModule = null;
+function loadBlobClient() {
+  if (!blobClientModule) blobClientModule = import("./vendor/vercel-blob-client.js");
+  return blobClientModule;
+}
+
+function uploadError(message, code = "") {
+  const error = new Error(message);
+  if (code) error.code = code;
+  return error;
+}
+
+/* Same-origin POST /api/upload. Works without Vercel Blob (local ./uploads)
+   and for anything up to 4 MB on Vercel. */
+function uploadViaApi(blob, filename, { onProgress } = {}) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", "/api/upload");
+    request.responseType = "json";
+    request.setRequestHeader("Content-Type", "application/octet-stream");
+    request.setRequestHeader("X-File-Type", blob.type || "application/octet-stream");
+    request.setRequestHeader("X-File-Name", encodeURIComponent(filename || "file"));
+    if (onProgress && request.upload) {
+      request.upload.addEventListener("progress", (event) => {
+        if (!event.lengthComputable) return;
+        onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+      });
+    }
+    request.addEventListener("load", () => {
+      const data = request.response && typeof request.response === "object" ? request.response : {};
+      if (request.status === 401) {
+        reject(uploadError("Your session has expired.", "unauthenticated"));
+        return;
+      }
+      if (request.status < 200 || request.status >= 300) {
+        reject(uploadError(data.error || "The file could not be uploaded."));
+        return;
+      }
+      if (!data.url) {
+        reject(uploadError("The upload response was missing a file URL."));
+        return;
+      }
+      onProgress?.(100);
+      resolve(data.url);
+    });
+    request.addEventListener("error", () => reject(uploadError("The upload failed. Check your connection and try again.")));
+    request.addEventListener("abort", () => reject(uploadError("The upload was cancelled.")));
+    request.send(blob);
+  });
+}
+
+/* Large media (video / PDF) through Vercel Blob: the browser asks
+   /api/blob-upload?plan=1 where the file will live, then uploads straight to
+   the Blob store with a short-lived client token from the same route. */
+async function uploadMediaViaBlob(file, { onProgress } = {}) {
+  const kind = mediaKindOf(file);
+  const contentType = mediaMimeFor(kind, file);
+
+  const planResponse = await fetch("/api/blob-upload?plan=1", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      type: "blob.generate-client-token",
+      payload: { pathname: file.name || "file", clientPayload: JSON.stringify({ contentType }), multipart: false }
+    })
+  });
+  const plan = await planResponse.json().catch(() => ({}));
+  if (planResponse.status === 401 || plan.code === "unauthenticated") {
+    throw uploadError("Your session has expired.", "unauthenticated");
+  }
+  if (planResponse.status === 503 || plan.code === "blob-unconfigured") {
+    throw uploadError("Vercel Blob is not connected.", "blob-unconfigured");
+  }
+  if (planResponse.status === 413) {
+    throw uploadError("Vercel does not allow files larger than 4 MB without a Blob store. Connect Vercel Blob to upload videos and large PDFs.");
+  }
+  if (!planResponse.ok || !plan.pathname) {
+    throw uploadError(plan.error || "The upload could not be prepared.");
+  }
+  if (Number.isFinite(Number(plan.maxBytes)) && file.size > Number(plan.maxBytes)) {
+    throw uploadError(`${kind === "pdf" ? "PDFs" : "Videos"} can be up to ${formatBytes(plan.maxBytes)}.`);
+  }
+
+  const { upload } = await loadBlobClient();
+  onProgress?.(1);
+  const result = await upload(plan.pathname, file, {
+    access: "public",
+    contentType,
+    handleUploadUrl: "/api/blob-upload",
+    clientPayload: JSON.stringify({ contentType }),
+    multipart: file.size > 8 * 1024 * 1024,
+    onUploadProgress: ({ percentage }) => onProgress?.(Math.min(99, Math.round(percentage)))
+  });
+  onProgress?.(100);
+  return result.url;
+}
+
+/* Images always take the small server path; videos and PDFs prefer Blob when
+   the dashboard reports a Blob store and fall back to /api/upload (≤ 4 MB). */
+async function uploadFile(file, { kind = "", onProgress } = {}) {
+  const resolvedKind = kind || mediaKindOf(file);
+  if (kind && !file.type) {
+    // Safari leaves `type` empty for some files; give the request a real MIME.
+    file = new File([file], file.name, { type: mediaMimeFor(kind, file) });
+  }
+
+  if (resolvedKind !== "image" && state.session?.storage === "blob") {
+    // Vercel Blob tokens only allow MP4, WebM and PDF; MOV stays on the small
+    // /api/upload path (≤ 4 MB), where it is accepted by extension and magic bytes.
+    const mime = mediaMimeFor(resolvedKind, file);
+    const blobAllowed = resolvedKind === "pdf" || mime === "video/mp4" || mime === "video/webm";
+    if (blobAllowed) {
+      try {
+        return await uploadMediaViaBlob(file, { onProgress });
+      } catch (error) {
+        if (error?.code === "unauthenticated" || error?.code === "blob-unconfigured") throw error;
+        const tooBig = error?.status === 413 || /maximum|too large|size/i.test(error?.message || "");
+        if (!tooBig) throw error;
+        // Blob refused the size: fall through to the 4 MB endpoint below, which
+        // gives a clearer message (or succeeds for a file just over the boundary).
+      }
+    }
+  }
+
+  // The small server endpoint always caps at 4 MB (Vercel's request body
+  // limit), even when the session advertises larger Blob limits.
+  const SMALL_UPLOAD_BYTES = 4 * 1024 * 1024;
+  const smallLimit = Math.min(state.session?.uploads?.[kind]?.maxBytes || SMALL_UPLOAD_BYTES, SMALL_UPLOAD_BYTES);
+  if (file.size > smallLimit) {
+    const isBlobMode = state.session?.storage === "blob";
+    const isMov = resolvedKind === "video" && mediaMimeFor(resolvedKind, file) === "video/quicktime";
+    let message = "Connect Vercel Blob (on Vercel) to upload videos and PDFs above 4 MB.";
+    if (isBlobMode && isMov) message = "MOV files are only supported up to 4 MB — convert it to MP4 or WebM to upload larger videos to Vercel Blob.";
+    else if (isBlobMode) message = "The Vercel Blob upload was rejected — check the file type and size.";
+    throw uploadError(`${kind === "pdf" ? "That PDF" : "That video"} is larger than ${formatBytes(smallLimit)}. ${message}`, "file-too-large");
+  }
+  return uploadViaApi(file, file.name, { onProgress });
+}
+
+/* Removes a file we uploaded earlier: a dev copy under /uploads/… or a
+   Vercel Blob URL under uploads/. Anything else (assets/…, external links)
+   is never touched. Best effort — failures are ignored. */
+function isUploadedByUs(url) {
+  if (!url) return false;
+  if (url.startsWith("/uploads/")) return true;
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname.endsWith(".blob.vercel-storage.com") && parsed.pathname.startsWith("/uploads/");
+  } catch {
+    return false;
+  }
+}
+
+async function deleteUploadedFile(url) {
+  if (!isUploadedByUs(url)) return;
+  try {
+    await fetch(`/api/upload?url=${encodeURIComponent(url)}`, { method: "DELETE", credentials: "same-origin" });
+  } catch {
+    /* best effort */
+  }
 }
 
 /* Repeatable rows (stats, facts, paragraphs, socials) */
@@ -595,24 +923,46 @@ function openProjectEditor(index) {
     field("Description", textareaCtl(draft, "description", { placeholder: "What it is, who it is for, and why it matters" })),
     field("Highlights", linesCtl(draft, "highlights", { placeholder: "One highlight per line" }), "One per line."),
     field("Stack & focus", linesCtl(draft, "stack", { mode: "comma", placeholder: "Voice AI, RAG, AWS", rows: 3 }), "Separate with commas."),
-    field("Thumbnail", imageField(draft, "thumbnail", { wide: true }), "Shown on the project card and used as the video poster."),
+    field(
+      "Thumbnail",
+      imageField(draft, "thumbnail", { wide: true }),
+      "Shown on the project card and used as the video poster."
+    ),
+    // Full-width row: the video and its duration sit side by side, the PDF
+    // row follows. (Video and PDF together are too wide for grid-3.)
     h(
       "div",
       { class: "grid-2" },
-      field("Walkthrough video", textCtl(draft, "video", { placeholder: "assets/p4/walkthrough.mp4" }), "Path or URL to an MP4."),
+      field(
+        "Walkthrough video",
+        mediaField(draft, "video", {
+          kind: "video",
+          accept: "video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+        })
+      ),
       field("Video duration", textCtl(draft, "duration", { placeholder: "3:28 walkthrough" }))
     ),
     h(
       "div",
-      { class: "grid-3" },
-      field("Feature deck PDF", textCtl(draft, "pdf", { placeholder: "assets/p4/deck.pdf" })),
-      field("Deck label", textCtl(draft, "pdfLabel", { placeholder: "Feature deck" })),
-      field("Deck note", textCtl(draft, "pdfNote", { placeholder: "25 pages" }))
+      { class: "grid-2" },
+      field(
+        "Feature deck PDF",
+        mediaField(draft, "pdf", {
+          kind: "pdf",
+          accept: "application/pdf,.pdf"
+        })
+      ),
+      h(
+        "div",
+        { class: "grid-2" },
+        field("Deck label", textCtl(draft, "pdfLabel", { placeholder: "Feature deck" })),
+        field("Deck note", textCtl(draft, "pdfNote", { placeholder: "25 pages" }))
+      )
     ),
     h(
       "p",
       { class: "field-hint", style: "margin:-6px 0 16px" },
-      "The PDF is rendered inside the site in a read-only viewer — no download or save button is shown to visitors."
+      "The PDF is rendered inside the site in a read-only viewer — no download or save button is shown to visitors. Uploaded videos and PDFs go live when you press “Save changes”."
     ),
     h(
       "div",
@@ -1314,7 +1664,8 @@ function confirmDialog({ title, message, okLabel = "Delete" }) {
    -------------------------------------------------------------------------- */
 function applyBoundInput(el) {
   if (!(el instanceof HTMLElement)) return;
-  const inModal = Boolean(el.closest("#editForm"));
+  // Inputs inside the open editor modal bind to the draft, not the saved content.
+  const inModal = Boolean(modal.body?.contains(el));
   const root = inModal ? modal.draft : state.content;
   if (!root) return;
 
@@ -1415,31 +1766,8 @@ window.addEventListener("beforeunload", (event) => {
 });
 
 /* --------------------------------------------------------------------------
-   Image uploads
+   Image preparation (resize + compress in the browser before upload)
    -------------------------------------------------------------------------- */
-async function uploadImage(blob, filename) {
-  const response = await fetch("/api/upload", {
-    method: "POST",
-    credentials: "same-origin",
-    headers: {
-      "Content-Type": "application/octet-stream",
-      "X-File-Type": blob.type || "image/png",
-      "X-File-Name": encodeURIComponent(filename || "image")
-    },
-    body: blob
-  });
-
-  if (response.status === 401) {
-    handleSessionExpired();
-    const error = new Error("Your session has expired.");
-    error.code = "unauthenticated";
-    throw error;
-  }
-
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "The image could not be uploaded.");
-  return data.url;
-}
 
 function loadImageSource(file) {
   if ("createImageBitmap" in window) {
@@ -1545,8 +1873,8 @@ async function enterApp(session) {
   storageBadge.textContent = session.storage === "blob" ? "Vercel Blob" : "Local files";
   storageBadge.title =
     session.storage === "blob"
-      ? "Content is stored in your Vercel Blob store and served to the live site."
-      : "Content is stored locally in .data/content.json. Connect a Vercel Blob store for production.";
+      ? "Content is stored in your Vercel Blob store and served to the live site. Videos and PDFs upload straight to Blob."
+      : "Local development: content is stored in .data/content.json and uploads in ./uploads. Connect a Vercel Blob store for production — that is what unlocks videos and PDFs above 4 MB.";
   try {
     await loadContent();
   } catch (error) {

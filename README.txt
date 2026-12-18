@@ -23,7 +23,9 @@ Quick start (local)
    Admin:    http://127.0.0.1:4173/admin-m
 
    Without a Vercel Blob token, content is saved to .data/content.json and
-   uploaded images to ./uploads (both are git-ignored).
+   uploaded files to ./uploads (both are git-ignored). Local uploads are capped
+   at 4 MB by the dev server; large videos/PDFs need the Blob token (see
+   "Videos & PDFs" below).
 
 Run in VS Code
 --------------
@@ -67,6 +69,58 @@ Changes stay as drafts in the browser until you press "Save changes". Uploaded
 images are resized (max 1600 px) and compressed to WebP in the browser before
 they are sent.
 
+Videos & PDFs (Vercel Blob)
+---------------------------
+- Every project has a "Walkthrough video" and a "Feature-deck PDF" field in
+  the project editor. Each one can be set three ways:
+    1. Upload a file: the field shows the new URL, a preview (video player or
+       PDF badge) and a Remove button.
+    2. Paste a project path such as assets/p1/Portfolio_Showcase.pdf — files
+       that live in the repository keep working exactly as before.
+    3. Paste any https://…blob.vercel-storage.com/uploads/… URL.
+- With BLOB_READ_WRITE_TOKEN set (linked Blob store on Vercel, or in .env),
+  Upload video / Upload PDF go straight from the browser to Vercel Blob
+  (client upload, so they are not limited by Vercel's 4.5 MB request body):
+    video  MP4 or WebM   up to 1 GB   (MOV is accepted only up to 4 MB)
+    PDF    PDF           up to 50 MB
+  Files are stored under uploads/ with a timestamped name; the storage badge
+  in the admin header reads "Vercel Blob".
+- Without the token (local development) uploads go to POST /api/upload and are
+  saved in ./uploads; anything over 4 MB is refused with a message telling you
+  to connect Blob. The badge reads "Local files".
+- Assigning a new file replaces the field value immediately, and the previous
+  file is deleted when it was an uploaded copy under /uploads/ (files in the
+  repository or any other URL are left alone). The Remove button clears the
+  field and deletes an uploaded copy the same way. Use "Save changes" to
+  publish the project; closing the dialog without saving keeps the old value
+  on the site (the uploaded file itself is already stored).
+- The read-only PDF viewer works for both assets/ paths and Blob URLs; the
+  download URL is never linked. Blobs are stored with public access and a
+  30-day cache lifetime.
+
+Connecting the codebase to your Blob store
+------------------------------------------
+The code already speaks Vercel Blob: lib/storage.js reads
+BLOB_READ_WRITE_TOKEN from the environment, api/blob-upload.js issues the
+short-lived client tokens, and js/admin.js loads js/vendor/vercel-blob-client.js.
+There is nothing to code; you only need the token in the right place:
+1. On Vercel: Storage -> your Blob store -> Connect to project (choose the
+   project, Production + Preview). Vercel then injects BLOB_READ_WRITE_TOKEN
+   into Project -> Settings -> Environment Variables.
+2. Redeploy the project — environment variables are captured at deploy time,
+   so a store connected after the last deployment needs a fresh deploy.
+3. Open /admin-m: the badge should read "Vercel Blob" and the project editor
+   hints "goes straight to Vercel Blob".
+For local development you can also run `vercel env pull .env` (or copy the
+token from the Vercel dashboard into .env); leave it empty to keep using
+./uploads.
+
+Rebuilding the vendored Blob client (only if you upgrade @vercel/blob)
+  npx esbuild scripts/blob-client-entry.js --bundle --format=esm \
+    --platform=browser --target=es2020 --minify --legal-comments=none \
+    --define:process.env='{}' --define:process.env.NODE_ENV='"production"' \
+    --outfile=js/vendor/vercel-blob-client.js
+
 Page order and motion
 ---------------------
 - The page leads with Selected work (01), then Experience (02), More from the
@@ -105,6 +159,8 @@ js/vendor/pdfjs/           PDF.js runtime (pdf.min.mjs + worker)
 admin-m.html               Admin dashboard shell
 css/admin.css              Admin dashboard styles
 js/admin.js                Login, editors, modals, uploads, saving
+js/vendor/vercel-blob-client.js  @vercel/blob client SDK bundle (direct uploads)
+scripts/blob-client-entry.js     Source used to rebuild that bundle (esbuild)
 shared/default-content.js  Default content (single source of truth for
                            server defaults and browser fallback)
 lib/http.js                JSON/body/cookie helpers for API handlers
@@ -116,7 +172,8 @@ api/auth/login.js          POST  — sign in, sets HttpOnly session cookie
 api/auth/logout.js         POST  — sign out
 api/auth/session.js        GET   — session status
 api/content.js             GET   — public content; PUT — save (admin only)
-api/upload.js              POST  — image upload (admin only); DELETE — remove
+api/upload.js              POST  — image / small media upload (admin only); DELETE — remove
+api/blob-upload.js         POST  — Vercel Blob client-upload token (admin only)
 server.js                  Local dev server (static files + API routes)
 scripts/hash-password.mjs  Generates ADMIN_PASSWORD_HASH / SESSION_SECRET
 assets/p1, p2, p3          Project thumbnails, walkthrough videos, PDFs
@@ -140,7 +197,10 @@ Deploying on Vercel
      connect it to this project.
    Vercel adds BLOB_READ_WRITE_TOKEN to the project automatically. Redeploy if
    the variable was added after the last deployment.
-4. Redeploy, then open https://<your-domain>/admin-m and sign in.
+   The same token powers: content storage, images, and direct video/PDF
+   uploads (up to 1 GB / 50 MB).
+4. Redeploy, then open https://<your-domain>/admin-m and sign in. The header
+   badge should read "Vercel Blob".
 
 Deploy from the terminal with the Vercel CLI (optional, instead of GitHub)
 1. npm install -g vercel

@@ -46,7 +46,8 @@ const API_ROUTES = {
   "/api/auth/logout": "./api/auth/logout.js",
   "/api/auth/session": "./api/auth/session.js",
   "/api/content": "./api/content.js",
-  "/api/upload": "./api/upload.js"
+  "/api/upload": "./api/upload.js",
+  "/api/blob-upload": "./api/blob-upload.js"
 };
 
 const handlers = new Map();
@@ -82,6 +83,7 @@ const MIME = {
   ".pdf": "application/pdf",
   ".mp4": "video/mp4",
   ".webm": "video/webm",
+  ".mov": "video/quicktime",
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
   ".woff2": "font/woff2",
