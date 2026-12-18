@@ -13,7 +13,7 @@ import readline from "node:readline";
 import { promisify } from "node:util";
 
 const scrypt = promisify(crypto.scrypt);
-const MIN_PASSWORD_LENGTH = 10;
+const MIN_PASSWORD_LENGTH = 8;
 
 function printSecret() {
   console.log("\nSESSION_SECRET (add to .env and to Vercel environment variables):\n");
@@ -84,7 +84,7 @@ Usage:
 } else if (args.length && !args[0].startsWith("--")) {
   await hashAndPrint(args[0]);
 } else if (process.stdin.isTTY) {
-  const password = await askHidden("Choose an admin password (min 10 chars, hidden): ");
+  const password = await askHidden("Choose an admin password (min 8 chars, hidden): ");
   await hashAndPrint(password);
 } else {
   let input = "";
