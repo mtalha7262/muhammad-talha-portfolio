@@ -18,13 +18,13 @@ export const defaultContent = {
     tagline: "I turn frontier AI into products that ship.",
     intro:
       "I'm Muhammad Talha Sheraz — a Lead AI/ML Engineer building agentic systems, voice AI, and generative platforms that move from prototype to production.",
-    photo: "images/profile.png",
+    photo: "",
     photoAlt: "Portrait of Muhammad Talha Sheraz",
     availability: "Open to opportunities — full-time, contract & projects",
     location: "Lahore, Punjab, Pakistan",
     email: "tssbetalha@gmail.com",
     phone: "+92 316 7262057",
-    resume: "assets/resume/Muhammad-Talha-Sheraz-Resume.pdf",
+    resume: "",
     socials: [
       { label: "LinkedIn", url: "https://www.linkedin.com/in/m-talha-sheraz" },
       { label: "GitHub", url: "https://github.com/mtalha7262" },
@@ -132,10 +132,10 @@ export const defaultContent = {
         "Security review",
         "AWS"
       ],
-      thumbnail: "assets/p1/5de9bc66-073a-40af-b10d-0374794c19f1.png",
-      video: "assets/p1/Portfolio_Showcase_Video.mp4",
+      thumbnail: "",
+      video: "",
       duration: "3:28 walkthrough",
-      pdf: "assets/p1/Portfolio_Showcase.pdf",
+      pdf: "",
       pdfLabel: "Feature deck",
       pdfNote: "25 pages",
       link: ""
@@ -156,10 +156,10 @@ export const defaultContent = {
         "Track calls, transcripts, recordings, demos, sales, token usage, and cost from one dashboard."
       ],
       stack: ["Voice AI", "AWS Nova Sonic", "RAG", "Twilio", "Outlook / Teams", "Role-based access"],
-      thumbnail: "assets/p2/SalesAgent_Portfolio_Thumbnail.png",
-      video: "assets/p2/SalesAgent_Portfolio_Walkthrough.mp4",
+      thumbnail: "",
+      video: "",
       duration: "2:28 walkthrough",
-      pdf: "assets/p2/SalesAgent_Screens_and_Features.pdf",
+      pdf: "",
       pdfLabel: "Feature guide",
       pdfNote: "27 screens",
       link: ""
@@ -180,10 +180,10 @@ export const defaultContent = {
         "Fleet view for multi-site comparison, plus solar and battery sizing from measured load and emissions tracking."
       ],
       stack: ["Time-series ML", "Energy analytics", "Forecasting", "R / Python", "Shiny", "Solar sizing"],
-      thumbnail: "assets/p3/enViz_Portfolio_Thumbnail.jpg",
-      video: "assets/p3/enViz_Portfolio_Walkthrough.mp4",
+      thumbnail: "",
+      video: "",
       duration: "4:02 walkthrough",
-      pdf: "assets/p3/enViz_Feature_Guide.pdf",
+      pdf: "",
       pdfLabel: "Platform guide",
       pdfNote: "17 features",
       link: ""
@@ -196,7 +196,7 @@ export const defaultContent = {
       category: "Vision + Voice · Healthcare",
       description:
         "A multimodal assistant combining speech-to-text, text-to-speech, and image understanding using LLaMA 3, ElevenLabs, and Gradio.",
-      image: "images/Ai_doc.jpg",
+      image: "",
       url: "https://github.com/mtalha7262/Ai_Doctor_Chat_Voice_Bot",
       linkLabel: "View repo"
     },
@@ -205,7 +205,7 @@ export const defaultContent = {
       category: "Local RAG · Document QA",
       description:
         "Private PDF question-answering with LLaMA 3 via Ollama, FAISS vector retrieval, and a simple upload-and-ask interface.",
-      image: "images/RAG1.png",
+      image: "",
       url: "https://github.com/mtalha7262/RAG_Doc_QA",
       linkLabel: "View repo"
     },
@@ -214,7 +214,7 @@ export const defaultContent = {
       category: "Automation · n8n workflow",
       description:
         "An n8n workflow that syncs Google Drive documents into Pinecone with OpenAI embeddings for retrieval-augmented chat.",
-      image: "images/rag-n8n.png",
+      image: "",
       url: "https://github.com/mtalha7262",
       linkLabel: "View workflow"
     },

@@ -65,6 +65,16 @@ function initialsOf(title) {
     .join("");
 }
 
+/* Poster stand-in used when a project has no thumbnail (or the image fails
+   to load): a quiet monogram tile that keeps the card's 16:9 frame. */
+function placeholderTile(title) {
+  return el(
+    "span",
+    { class: "project-placeholder", "aria-hidden": "true" },
+    el("span", { class: "project-placeholder-mark" }, initialsOf(title) || "MT")
+  );
+}
+
 /* --------------------------------------------------------------------------
    Content
    -------------------------------------------------------------------------- */
@@ -125,6 +135,36 @@ function hydrateHeader(content) {
   if (mobileBrandName) mobileBrandName.textContent = profile.name;
 }
 
+/* Hero portrait: an uploaded photo when there is one, otherwise the initials
+   on the same frame. `showHeroMonogram` is also used when the image fails. */
+function showHeroMonogram(photo, profile) {
+  photo.removeAttribute("src");
+  photo.hidden = true;
+  const frame = photo.closest(".hero-photo");
+  if (!frame) return;
+  frame.classList.add("is-empty");
+  let monogram = frame.querySelector(".hero-monogram");
+  if (!monogram) {
+    monogram = el("span", { class: "hero-monogram", "aria-hidden": "true" });
+    frame.append(monogram);
+  }
+  monogram.textContent = profile.initials || "MT";
+}
+
+function setHeroPhoto(photo, profile) {
+  const frame = photo.closest(".hero-photo");
+  if (!profile.photo) {
+    showHeroMonogram(photo, profile);
+    return;
+  }
+  if (frame) {
+    frame.classList.remove("is-empty");
+    frame.querySelector(".hero-monogram")?.remove();
+  }
+  photo.hidden = false;
+  if (photo.getAttribute("src") !== profile.photo) photo.src = profile.photo;
+}
+
 function hydrateHero(content) {
   const { profile } = content;
 
@@ -156,8 +196,13 @@ function hydrateHero(content) {
 
   const photo = $("#heroPhoto");
   if (photo) {
-    if (profile.photo) photo.src = profile.photo;
     photo.alt = profile.photoAlt || `Portrait of ${profile.name}`;
+    setHeroPhoto(photo, profile);
+    // A URL that fails to load (deleted blob, wrong path) falls back to the
+    // monogram rather than a broken-image icon.
+    photo.addEventListener("error", () => {
+      if (photo.getAttribute("src")) showHeroMonogram(photo, profile);
+    });
   }
 
   const stats = $("#heroStats");
@@ -172,13 +217,19 @@ function hydrateHero(content) {
 function projectCard(project, index, total) {
   const number = String(index + 1).padStart(2, "0");
 
-  const mediaBtn = el("button", {
-    type: "button",
-    class: "project-media-btn",
-    "data-project-open": project.id,
-    "data-project-tab": "overview",
-    "aria-label": `Open the ${project.title} case study`
-  });
+  // Only a video (or, failing that, a deck) has something to open; with
+  // neither, the media tile is decorative and the card is not a button.
+  const hasMedia = Boolean(project.video || project.pdf);
+  const mediaTag = hasMedia ? "button" : "div";
+  const mediaProps = hasMedia
+    ? {
+        type: "button",
+        "data-project-open": project.id,
+        "data-project-tab": "overview",
+        "aria-label": `Open the ${project.title} case study`
+      }
+    : { "aria-hidden": "true" };
+  const mediaBtn = el(mediaTag, { class: `project-media-btn${hasMedia ? "" : " is-static"}`, ...mediaProps });
 
   if (project.thumbnail) {
     mediaBtn.append(
@@ -191,8 +242,18 @@ function projectCard(project, index, total) {
         height: 800
       })
     );
+    const image = mediaBtn.firstElementChild;
+    // Broken media URL (a deleted blob, a typo): fall back to the monogram.
+    image.addEventListener("error", () => {
+      image.remove();
+      mediaBtn.prepend(placeholderTile(project.title));
+    });
+  } else {
+    mediaBtn.append(placeholderTile(project.title));
   }
-  mediaBtn.append(el("span", { class: "play-badge", "aria-hidden": "true" }, icon("play")));
+  if (project.video || project.pdf) {
+    mediaBtn.append(el("span", { class: "play-badge", "aria-hidden": "true" }, icon("play")));
+  }
 
   const deckLabel = (project.pdfLabel || "Feature deck").toLowerCase();
 
@@ -226,7 +287,7 @@ function projectCard(project, index, total) {
   );
 
   const facts = [];
-  if (project.duration) facts.push(el("span", {}, icon("play"), project.duration));
+  if (project.video && project.duration) facts.push(el("span", {}, icon("play"), project.duration));
   if (project.pdf && project.pdfNote) facts.push(el("span", {}, icon("file"), project.pdfNote));
 
   const body = el(
@@ -834,7 +895,7 @@ function populateProject(project, index) {
 
   const facts = $("#projectFacts");
   facts.replaceChildren();
-  if (project.duration) facts.append(el("div", {}, el("dt", {}, "Walkthrough"), el("dd", {}, project.duration)));
+  if (project.video && project.duration) facts.append(el("div", {}, el("dt", {}, "Walkthrough"), el("dd", {}, project.duration)));
   if (project.pdf && project.pdfNote) facts.append(el("div", {}, el("dt", {}, "Deck"), el("dd", {}, project.pdfNote)));
   facts.hidden = facts.children.length === 0;
 
@@ -862,6 +923,9 @@ function populateProject(project, index) {
     tabDeck.hidden = !project.pdf;
     tabDeck.textContent = project.pdfLabel || "Feature deck";
   }
+  // With no deck there is only one view, so the tab bar adds nothing.
+  const tabBar = $(".modal-tabs");
+  if (tabBar) tabBar.hidden = !project.pdf;
 
   const next = dialogState.projects[(index + 1) % total];
   setText("#projectNextTitle", next && total > 1 ? next.title : "");

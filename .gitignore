@@ -4,6 +4,9 @@ node_modules/
 .env.*.local
 .data/
 uploads/
+# Media lives in Vercel Blob (uploaded from /admin-m), never in the repository.
+assets/
+images/
 .vercel/
 .workbuddy-ai/
 .DS_Store

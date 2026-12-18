@@ -46,8 +46,8 @@ What you can manage from /admin-m
 - Profile: full name, short name, initials, designation / role (shown
   prominently in the hero and under the photo), hero headline, hero intro,
   hiring message (hero and contact — e.g. "Open to opportunities — full-time,
-  contract & projects"), résumé PDF path, profile photo (upload or URL) and the
-  four quick stats under the hero.
+  contract & projects"), résumé PDF (upload to Vercel Blob), profile photo
+  (upload or URL) and the four quick stats under the hero.
 - About section: label, heading, paragraphs, pull quote and quick facts.
 - Projects: add, edit, reorder and delete the flagship case studies — title,
   subtitle, category, kicker, tagline, description, highlights, stack,
@@ -72,31 +72,53 @@ they are sent.
 Videos & PDFs (Vercel Blob)
 ---------------------------
 - Every project has a "Walkthrough video" and a "Feature-deck PDF" field in
-  the project editor. Each one can be set three ways:
-    1. Upload a file: the field shows the new URL, a preview (video player or
-       PDF badge) and a Remove button.
-    2. Paste a project path such as assets/p1/Portfolio_Showcase.pdf — files
-       that live in the repository keep working exactly as before.
-    3. Paste any https://…blob.vercel-storage.com/uploads/… URL.
+  the project editor, the profile has a "Résumé PDF" field, and the profile
+  photo / thumbnails / lab images have their own upload fields. Each one can
+  be set two ways:
+    1. Upload a file: the field shows the new URL, a preview (video player,
+       image, or PDF badge) and a Remove button.
+    2. Paste a direct file URL (https://…) you already have.
 - With a Blob store connected to the project, Upload video / Upload PDF go
   straight from the browser to Vercel Blob (so they are not limited by
   Vercel's 4.5 MB request body):
     video  MP4 or WebM   up to 1 GB   (MOV is accepted only up to 4 MB)
-    PDF    PDF           up to 50 MB
-  Files are stored under uploads/ with a timestamped name; the storage badge
-  in the admin header reads "Vercel Blob".
+    PDF    PDF (project decks and the résumé)   up to 50 MB
+  Uploaded images go to the same store through the 4 MB endpoint (they are
+  compressed in the browser first). Files are stored under uploads/ with a
+  timestamped name; the storage badge in the admin header reads "Vercel Blob".
 - Without a Blob store (local development) uploads go to POST /api/upload and
   are saved in ./uploads; anything over 4 MB is refused with a message telling
   you to connect Blob. The badge reads "Local files".
 - Assigning a new file replaces the field value immediately, and the previous
-  file is deleted when it was an uploaded copy under /uploads/ (files in the
-  repository or any other URL are left alone). The Remove button clears the
-  field and deletes an uploaded copy the same way. Use "Save changes" to
-  publish the project; closing the dialog without saving keeps the old value
-  on the site (the uploaded file itself is already stored).
-- The read-only PDF viewer works for both assets/ paths and Blob URLs; the
-  download URL is never linked. Blobs are stored with public access and a
-  30-day cache lifetime.
+  file is deleted when it was an uploaded copy under /uploads/ (any other URL
+  is left alone). The Remove button clears the field and deletes an uploaded
+  copy the same way. Use "Save changes" to publish the project; closing the
+  dialog without saving keeps the old value on the site (the uploaded file
+  itself is already stored).
+- The read-only PDF viewer works with Blob URLs; the download URL is never
+  linked. Blobs are stored with public access and a 30-day cache lifetime.
+
+Where the media lives (not in the repository)
+---------------------------------------------
+- Images, videos, PDFs and the résumé are NOT committed to GitHub. The
+  repository holds only code and text; the old assets/, images/ and
+  uploads/ folders are git-ignored and are not deployed.
+- Every media slot is a URL stored in the content document. Leave a slot
+  empty and the site shows a clean placeholder instead of a broken file:
+    profile photo   -> the "MT" monogram on the hero frame
+    thumbnail       -> a monogram poster tile on the project card
+    video / PDF     -> the "Watch walkthrough" / "Read feature deck" buttons
+                       disappear and the case-study tabs collapse
+    résumé          -> every "Résumé" button is hidden
+- A saved document from an older version (schema v3 or earlier) that still
+  points at assets/… or images/… is upgraded automatically on read: those
+  paths are cleared so the placeholders show. A v4 document is left as-is.
+- To publish media: open /admin-m -> Profile (photo, résumé) and Projects /
+  Lab projects (thumbnails, videos, PDFs) -> upload each file -> Save changes.
+  "Loading" the files from your computer is enough; nothing else needs to be
+  committed.
+- If a Blob URL is later deleted, the site falls back to the same placeholder
+  (image tiles) rather than showing a broken-image icon.
 
 Connecting the codebase to your Blob store
 ------------------------------------------
@@ -157,8 +179,8 @@ Project PDFs — read-only viewer
   layer, no download/print/open buttons, and right-click, drag, copy, Ctrl+S
   and Ctrl+P are blocked inside the viewer. Only zoom and page navigation are
   available.
-- The PDF files still live under assets/p1, assets/p2 and assets/p3 so the
-  viewer can fetch them. They are never linked from the page.
+- The project PDFs are uploaded to Vercel Blob (see "Where the media lives")
+  and fetched from there by the viewer. They are never linked from the page.
 - PDF.js runtime files are vendored in js/vendor/pdfjs/ so the viewer works
   without a bundler or CDN.
 
@@ -191,9 +213,6 @@ api/blob-upload.js         POST  — Vercel Blob upload authorisation (admin onl
                                   URL (OIDC)
 server.js                  Local dev server (static files + API routes)
 scripts/hash-password.mjs  Generates ADMIN_PASSWORD_HASH / SESSION_SECRET
-assets/p1, p2, p3          Project thumbnails, walkthrough videos, PDFs
-assets/resume/             Résumé PDF used by every "Résumé" button
-images/profile.png         Profile photo (hero + about)
 vercel.json                Clean URLs, security headers, caching
 robots.txt / sitemap.xml   Search engine basics (admin + api disallowed)
 

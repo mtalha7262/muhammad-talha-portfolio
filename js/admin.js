@@ -194,7 +194,7 @@ function imageField(root, path, { wide = false } = {}) {
   };
   setPreview(getPath(root, path) || "");
 
-  const urlInput = textCtl(root, path, { placeholder: "https://… or images/photo.png" });
+  const urlInput = textCtl(root, path, { placeholder: "https://… or paste an uploaded URL" });
   urlInput.addEventListener("input", () => setPreview(urlInput.value.trim()));
 
   const fileInput = h("input", {
@@ -252,8 +252,8 @@ function imageField(root, path, { wide = false } = {}) {
 }
 
 /* Video / PDF field: pick a file, upload it (Vercel Blob when connected,
-   otherwise /api/upload for files up to 4 MB), preview it, or paste a path
-   that already lives in the project (assets/p1/…). */
+   otherwise /api/upload for files up to 4 MB), preview it, or paste a URL
+   (a Vercel Blob URL or any https:// link to the file). */
 function mediaField(root, path, { kind = "video", accept, placeholder = "", hint = "" } = {}) {
   const isPdf = kind === "pdf";
   const preview = h("div", { class: "media-preview" });
@@ -311,7 +311,7 @@ function mediaField(root, path, { kind = "video", accept, placeholder = "", hint
     "span",
     { class: "field-hint media-hint" },
     hint ? `${hint} ` : "",
-    `${modeText}Or paste a path that already lives in the project (assets/…).`
+    `${modeText}Or paste a direct file URL (https://…).`
   );
   const uploadBtn = h(
     "button",
@@ -565,8 +565,8 @@ async function uploadFile(file, { kind = "", onProgress } = {}) {
 }
 
 /* Removes a file we uploaded earlier: a dev copy under /uploads/… or a
-   Vercel Blob URL under uploads/. Anything else (assets/…, external links)
-   is never touched. Best effort — failures are ignored. */
+   Vercel Blob URL under uploads/. Anything else (external links, older
+   project paths) is never touched. Best effort — failures are ignored. */
 function isUploadedByUs(url) {
   if (!url) return false;
   if (url.startsWith("/uploads/")) return true;
@@ -780,7 +780,11 @@ function buildProfile() {
             textCtl(root, "profile.availability", { placeholder: "Open to opportunities — full-time, contract & projects" }),
             "Hero & contact"
           ),
-          field("Résumé PDF", textCtl(root, "profile.resume", { placeholder: "assets/resume/Muhammad-Talha-Sheraz-Resume.pdf" }))
+          field(
+            "Résumé PDF",
+            mediaField(root, "profile.resume", { kind: "pdf", accept: "application/pdf,.pdf" }),
+            "Linked from every “Résumé” button on the site. Uploaded to Vercel Blob (50 MB max)."
+          )
         )
       ]
     }),
