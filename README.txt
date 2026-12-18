@@ -25,6 +25,20 @@ Quick start (local)
    Without a Vercel Blob token, content is saved to .data/content.json and
    uploaded images to ./uploads (both are git-ignored).
 
+Run in VS Code
+--------------
+1. File -> Open Folder... and select this project folder.
+2. Open the terminal (Ctrl + `) and run `npm install` the first time.
+3. Press F5 and pick:
+     Run portfolio (open site)   -> starts the dev server and opens /
+     Run portfolio (open admin)  -> starts the dev server and opens /admin-m
+   The server runs on http://127.0.0.1:4173. Stop it with the red square in
+   the debug toolbar. You can also just run `npm run dev` in the terminal.
+
+There is no compile/build step: the site is plain HTML, CSS and JavaScript and
+the API routes are plain Node functions. "Building for production" means
+deploying to Vercel (push to GitHub, or use the Vercel CLI shown below).
+
 What you can manage from /admin-m
 -------------------------------
 - Profile: full name, short name, initials, designation / role (shown
@@ -127,6 +141,15 @@ Deploying on Vercel
    Vercel adds BLOB_READ_WRITE_TOKEN to the project automatically. Redeploy if
    the variable was added after the last deployment.
 4. Redeploy, then open https://<your-domain>/admin-m and sign in.
+
+Deploy from the terminal with the Vercel CLI (optional, instead of GitHub)
+1. npm install -g vercel
+2. vercel login
+3. Add the environment variables once (paste each value when prompted):
+     vercel env add ADMIN_PASSWORD_HASH production
+     vercel env add SESSION_SECRET production
+4. vercel          -> preview deployment
+   vercel --prod   -> production deployment (no build step is needed)
 
 Without BLOB_READ_WRITE_TOKEN in production, the API cannot persist changes
 (serverless filesystems are read-only), so connect the Blob store before
