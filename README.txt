@@ -4,8 +4,9 @@ Muhammad Talha Sheraz — Portfolio + Admin Dashboard
 A fast personal portfolio with a secure admin dashboard. The public site is
 hand-written HTML, CSS and JavaScript. Content is served by small serverless
 functions (also runnable locally with `npm run dev`), and every section —
-profile, photo, projects, skills, languages, experience, education, section
-copy and contact details — can be edited from /admin without touching code.
+profile, photo, projects, skills, focus areas, languages, experience,
+education, section copy and contact details — can be edited from /admin
+without touching code.
 
 Quick start (local)
 -------------------
@@ -26,8 +27,10 @@ Quick start (local)
 
 What you can manage from /admin
 -------------------------------
-- Profile: full name, short name, initials, role, hero headline, hero intro,
-  availability note, résumé PDF path, profile photo (upload or URL) and the
+- Profile: full name, short name, initials, designation / role (shown
+  prominently in the hero and under the photo), hero headline, hero intro,
+  hiring message (hero and contact — e.g. "Open to opportunities — full-time,
+  contract & projects"), résumé PDF path, profile photo (upload or URL) and the
   four quick stats under the hero.
 - About section: label, heading, paragraphs, pull quote and quick facts.
 - Projects: add, edit, reorder and delete the flagship case studies — title,
@@ -37,16 +40,33 @@ What you can manage from /admin
 - Lab projects: add, edit, reorder and delete the "More from the lab" cards.
 - Skills: skill groups with title, description and skill list (JavaScript and
   React are included).
+- Focus areas: the light-touch "Beyond the core" section — Data Science and
+  Full Stack Development cards with title, tagline, description and skills.
 - Languages: spoken languages with a proficiency note (English, Urdu).
 - Experience: roles with period, current-role flag, achievements and tags.
 - Education: qualifications with institution, years and details.
-- Section headings: labels, headings and intros for every section, plus the
-  "Also fluent in" list and footer note.
+- Section headings: labels, headings and intros for every section (including
+  "Beyond the core"), plus the "Also fluent in" list and footer note.
 - Contact & socials: email, phone, location and social links.
 
 Changes stay as drafts in the browser until you press "Save changes". Uploaded
 images are resized (max 1600 px) and compressed to WebP in the browser before
 they are sent.
+
+Page order and motion
+---------------------
+- The page leads with Experience (01), then Selected work (02), More from the
+  lab (03), Skills & stack (04), Beyond the core (05), About (06) and Contact
+  (07) — roles and achievements come first for a professional, company-style
+  read.
+- The hero shows the designation and hiring message side by side, with a
+  "Hire me" call to action in the hero, header and mobile menu.
+- Motion is subtle and fast: a staggered hero entrance, fade/slide-in on
+  scroll, hover lifts on cards and buttons, and a soft dialog/backdrop
+  transition. Everything is disabled automatically under
+  `prefers-reduced-motion: reduce`.
+- Older saved content that still contains the retired "available for
+  freelance" wording is upgraded automatically when it is served or saved.
 
 Project PDFs — read-only viewer
 -------------------------------

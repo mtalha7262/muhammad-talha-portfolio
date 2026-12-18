@@ -128,6 +128,18 @@ function hydrateHeader(content) {
 function hydrateHero(content) {
   const { profile } = content;
 
+  const role = $("#heroRole");
+  if (role) {
+    if (profile.role) {
+      role.textContent = profile.role;
+      role.parentElement.hidden = false;
+    } else {
+      role.parentElement.hidden = true;
+    }
+  }
+
+  if (profile.name && profile.role) document.title = `${profile.name} — ${profile.role}`;
+
   const status = $("#heroStatus");
   if (status) {
     const wrap = status.parentElement;
@@ -514,6 +526,47 @@ function hydrateStack(content) {
   $("#skills").hidden = skillGroups.length === 0 && languages.length === 0 && section.also.length === 0;
 }
 
+function hydrateFocus(content) {
+  const section = content.sections.focus || {};
+  const areas = content.focusAreas || [];
+
+  setText("#focusLabel", section.label || "Beyond the core");
+  setText("#focusTitle", section.title);
+  setText("#focusIntro", section.intro);
+
+  const grid = $("#focusGrid");
+  grid.replaceChildren(
+    ...areas.map((area, index) =>
+      el(
+        "article",
+        { class: "focus-card", "data-reveal": "", style: `--reveal-delay:${index * 90}ms` },
+        el(
+          "div",
+          { class: "focus-head" },
+          el("span", { class: "focus-num", "aria-hidden": "true" }, String(index + 1).padStart(2, "0")),
+          el(
+            "div",
+            {},
+            el("h3", {}, area.title),
+            area.tagline ? el("p", { class: "focus-tagline" }, area.tagline) : null
+          )
+        ),
+        area.description ? el("p", { class: "focus-desc" }, area.description) : null,
+        area.items.length
+          ? el(
+              "ul",
+              { class: "tag-row", "aria-label": `${area.title} skills` },
+              area.items.map((item) => el("li", { class: "tag" }, item))
+            )
+          : null
+      )
+    )
+  );
+
+  const sectionEl = $("#focus");
+  if (sectionEl) sectionEl.hidden = areas.length === 0;
+}
+
 function hydrateContact(content) {
   const { profile } = content;
   const section = content.sections.contact;
@@ -521,6 +574,17 @@ function hydrateContact(content) {
   setText("#contactLabel", section.label || "Contact");
   setText("#contactTitle", section.title);
   setText("#contactIntro", section.intro);
+
+  const contactStatusWrap = $("#contactStatusWrap");
+  const contactStatus = $("#contactStatus");
+  if (contactStatusWrap && contactStatus) {
+    if (profile.availability) {
+      contactStatus.textContent = profile.availability;
+      contactStatusWrap.hidden = false;
+    } else {
+      contactStatusWrap.hidden = true;
+    }
+  }
 
   const emailLink = $("#contactEmail");
   const phoneLink = $("#contactPhone");
@@ -592,6 +656,7 @@ function hydrate(content) {
   hydrateAbout(content);
   hydrateExperience(content);
   hydrateStack(content);
+  hydrateFocus(content);
   hydrateContact(content);
   hydrateFooter(content);
 }
@@ -659,7 +724,8 @@ function initChrome() {
 
   /* Active nav link */
   const navLinks = $$(".desktop-nav a[data-nav]");
-  const sections = ["work", "about", "experience", "skills", "contact"]
+  const navTargetFor = { focus: "skills" };
+  const sections = ["experience", "work", "skills", "focus", "about", "contact"]
     .map((id) => document.getElementById(id))
     .filter((section) => section && !section.hidden);
 
@@ -668,7 +734,7 @@ function initChrome() {
       (items) => {
         items.forEach((item) => {
           if (!item.isIntersecting) return;
-          const id = item.target.id;
+          const id = navTargetFor[item.target.id] || item.target.id;
           navLinks.forEach((link) => link.classList.toggle("is-active", link.getAttribute("href") === `#${id}`));
         });
       },
@@ -692,7 +758,7 @@ function initReveal() {
         obs.unobserve(entry.target);
       });
     },
-    { threshold: 0.08, rootMargin: "0px 0px -4% 0px" }
+    { threshold: 0.06, rootMargin: "0px 0px -5% 0px" }
   );
   items.forEach((item) => observer.observe(item));
 }

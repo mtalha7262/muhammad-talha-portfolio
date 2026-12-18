@@ -409,7 +409,7 @@ function buildProfile() {
   return [
     pageHead(
       "Profile",
-      "Your identity across the site — the hero headline, intro, photo, résumé link and the quick stats shown under the hero."
+      "Your identity across the site — designation, hero headline, hiring message, intro, photo, résumé link and the quick stats shown under the hero."
     ),
     card({
       title: "Identity",
@@ -419,7 +419,11 @@ function buildProfile() {
           { class: "grid-2" },
           field("Full name", textCtl(root, "profile.name", { placeholder: "Muhammad Talha Sheraz" })),
           field("Short name", textCtl(root, "profile.shortName", { placeholder: "Talha" })),
-          field("Role", textCtl(root, "profile.role", { placeholder: "Lead AI/ML Engineer" })),
+          field(
+            "Designation / role",
+            textCtl(root, "profile.role", { placeholder: "Lead AI/ML Engineer" }),
+            "Hero, caption & footer"
+          ),
           field("Initials / monogram", textCtl(root, "profile.initials", { placeholder: "MT", maxlength: 4 }))
         ),
         field(
@@ -435,7 +439,11 @@ function buildProfile() {
         h(
           "div",
           { class: "grid-2" },
-          field("Availability note", textCtl(root, "profile.availability", { placeholder: "Available for select freelance builds" })),
+          field(
+            "Hiring message",
+            textCtl(root, "profile.availability", { placeholder: "Open to opportunities — full-time, contract & projects" }),
+            "Hero & contact"
+          ),
           field("Résumé PDF", textCtl(root, "profile.resume", { placeholder: "assets/resume/Muhammad-Talha-Sheraz-Resume.pdf" }))
         )
       ]
@@ -769,6 +777,83 @@ function openSkillEditor(index) {
 }
 
 /* --------------------------------------------------------------------------
+   Section: Focus areas (Data Science + Full Stack — "Beyond the core")
+   -------------------------------------------------------------------------- */
+function buildFocus() {
+  const areas = state.content.focusAreas || [];
+  const rows = areas.map((area, index) =>
+    itemRow({
+      index,
+      title: area.title,
+      meta: `${area.items.length} ${area.items.length === 1 ? "skill" : "skills"}${area.tagline ? ` · ${area.tagline}` : ""}`,
+      onEdit: () => openFocusEditor(index),
+      onUp: index > 0 ? () => moveItem(areas, index, -1) : null,
+      onDown: index < areas.length - 1 ? () => moveItem(areas, index, 1) : null,
+      onDelete: () => deleteItem("focusAreas", index, area.title)
+    })
+  );
+
+  return [
+    pageHead(
+      "Focus areas",
+      "The light-touch “Beyond the core” section: Data Science and Full Stack Development sit beside your main AI/ML profile. Keep each card short — a title, a one-line tagline, a sentence, and a focused skill list."
+    ),
+    card({
+      title: "Supporting capabilities",
+      description: `${areas.length} ${areas.length === 1 ? "area" : "areas"}. Order here is the order on the site.`,
+      actions: [h("button", { type: "button", class: "btn btn-primary btn-sm", onclick: () => openFocusEditor(null) }, icon("plus"), "Add focus area")],
+      children: [
+        areas.length
+          ? h("div", { class: "item-list" }, rows)
+          : emptyState("No focus areas yet", "Add “Data Science” or “Full Stack Development”.")
+      ]
+    })
+  ];
+}
+
+function openFocusEditor(index) {
+  const isNew = index === null;
+  const draft = isNew
+    ? { id: "", title: "", tagline: "", description: "", items: [] }
+    : structuredClone(state.content.focusAreas[index]);
+
+  const fields = [
+    h(
+      "div",
+      { class: "grid-2" },
+      field("Title", textCtl(draft, "title", { placeholder: "Data Science" })),
+      field("Tagline", textCtl(draft, "tagline", { placeholder: "From raw data to decisions." }))
+    ),
+    field("Description", textareaCtl(draft, "description", { placeholder: "One or two lines about this capability", short: true })),
+    field(
+      "Skills",
+      linesCtl(draft, "items", { placeholder: "Python\nPandas\nMachine Learning\nData Visualization", rows: 8 }),
+      "One skill per line."
+    )
+  ];
+
+  openEditor({
+    eyebrow: isNew ? "New focus area" : "Edit focus area",
+    title: isNew ? "Add a focus area" : draft.title || "Edit focus area",
+    fields,
+    draft,
+    saveLabel: isNew ? "Add focus area" : "Save focus area",
+    onSave: () => {
+      if (!draft.title.trim()) {
+        toast("Please give the focus area a title.", "error");
+        return false;
+      }
+      if (isNew) state.content.focusAreas.push(draft);
+      else state.content.focusAreas[index] = draft;
+      refreshDirty();
+      renderSection();
+      toast("Focus area updated. Press “Save changes” to publish.");
+      return true;
+    }
+  });
+}
+
+/* --------------------------------------------------------------------------
    Section: Languages (spoken)
    -------------------------------------------------------------------------- */
 function buildLanguages() {
@@ -1030,6 +1115,25 @@ function buildCopy() {
       ]
     }),
     card({
+      title: "Beyond the core (Focus areas)",
+      description: "The light-touch section for Data Science and Full Stack Development. Edit the cards themselves under Focus areas.",
+      children: [
+        h(
+          "div",
+          { class: "grid-2" },
+          field("Label", textCtl(root, "sections.focus.label", { placeholder: "Beyond the core" })),
+          field("Heading", textCtl(root, "sections.focus.title", { placeholder: "Data science depth. Full-stack range." }))
+        ),
+        field("Intro", textareaCtl(root, "sections.focus.intro", { placeholder: "One or two lines framing these supporting capabilities", short: true })),
+        h(
+          "button",
+          { type: "button", class: "btn btn-ghost btn-sm", onclick: () => selectSection("focus") },
+          icon("edit"),
+          "Edit focus area cards"
+        )
+      ]
+    }),
+    card({
       title: "Contact",
       children: [
         h(
@@ -1094,6 +1198,7 @@ const SECTIONS = {
   projects: buildProjects,
   lab: buildLab,
   skills: buildSkills,
+  focus: buildFocus,
   languages: buildLanguages,
   experience: buildExperience,
   education: buildEducation,

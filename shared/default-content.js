@@ -20,7 +20,7 @@ export const defaultContent = {
       "I'm Muhammad Talha Sheraz — a Lead AI/ML Engineer building agentic systems, voice AI, and generative platforms that move from prototype to production.",
     photo: "images/profile.png",
     photoAlt: "Portrait of Muhammad Talha Sheraz",
-    availability: "Available for select freelance builds",
+    availability: "Open to opportunities — full-time, contract & projects",
     location: "Lahore, Punjab, Pakistan",
     email: "tssbetalha@gmail.com",
     phone: "+92 316 7262057",
@@ -91,11 +91,17 @@ export const defaultContent = {
         "Technical leadership"
       ]
     },
+    focus: {
+      label: "Beyond the core",
+      title: "Data science depth. Full-stack range.",
+      intro:
+        "Two supporting capabilities alongside the AI/ML core — enough to take a problem from raw data to a shipped product without diluting the focus."
+    },
     contact: {
       label: "Contact",
       title: "Have a hard AI problem? Let's ship it.",
       intro:
-        "I'm open to conversations about agentic AI, voice platforms, RAG systems, and select freelance builds. Tell me what you're building — I'll get back to you."
+        "I'm open to full-time roles, contract engagements, and project partnerships in agentic AI, voice platforms, and RAG systems. Share the role or problem you're hiring for — I'll get back to you promptly."
     },
     footer: {
       note: "Built with intent. Deployed on Vercel."
@@ -287,6 +293,37 @@ export const defaultContent = {
       title: "Analytics & Visualization",
       description: "Dashboards and visuals that make the numbers usable.",
       items: ["Power BI", "Excel", "Plotly", "Matplotlib", "Seaborn", "Shiny", "Pandas", "NumPy"]
+    }
+  ],
+
+  /* Supporting capabilities shown in the light-touch "Beyond the core" section. */
+  focusAreas: [
+    {
+      id: "data-science",
+      title: "Data Science",
+      tagline: "From raw data to decisions.",
+      description:
+        "Machine learning, statistical analysis, and forecasting applied to real operational data — from exploration and feature engineering to models that hold up in production.",
+      items: [
+        "Python",
+        "Pandas",
+        "NumPy",
+        "Machine Learning",
+        "Deep Learning",
+        "Statistical Analysis",
+        "Time-series Forecasting",
+        "Data Visualization",
+        "Power BI",
+        "SQL"
+      ]
+    },
+    {
+      id: "full-stack",
+      title: "Full Stack Development",
+      tagline: "From model to shipped product.",
+      description:
+        "Frontend, backend, databases, and deployment — the product engineering required to put intelligent systems in front of real users.",
+      items: ["React", "JavaScript", "FastAPI", "Flask", "PostgreSQL", "REST APIs", "Supabase", "Docker", "AWS", "Vercel"]
     }
   ],
 
