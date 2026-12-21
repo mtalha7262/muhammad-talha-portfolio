@@ -104,7 +104,7 @@ export const defaultContent = {
         "I'm open to full-time roles, contract engagements, and project partnerships in agentic AI, voice platforms, and RAG systems. Share the role or problem you're hiring for — I'll get back to you promptly."
     },
     footer: {
-      note: "Built with intent. Deployed on Vercel."
+      note: "Built with intent."
     }
   },
 

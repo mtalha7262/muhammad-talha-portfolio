@@ -1509,7 +1509,7 @@ function buildCopy() {
     }),
     card({
       title: "Footer",
-      children: [field("Footer note", textCtl(root, "sections.footer.note", { placeholder: "Built with intent. Deployed on Vercel." }))]
+      children: [field("Footer note", textCtl(root, "sections.footer.note", { placeholder: "Built with intent." }))]
     })
   ];
 }
