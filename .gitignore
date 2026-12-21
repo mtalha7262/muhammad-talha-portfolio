@@ -11,3 +11,7 @@ images/
 .workbuddy-ai/
 .DS_Store
 Thumbs.db
+
+# Unrelated local documents (not part of the portfolio)
+Zena AI Permission Policy.docx
+~$*.docx
