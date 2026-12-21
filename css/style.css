@@ -108,6 +108,44 @@
   }
 }
 
+/* Code layer around the hero portrait (see .hero-code below). */
+@keyframes codeFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes codeFloatAlt {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(5px) rotate(8deg);
+  }
+}
+
+@keyframes codeBlink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes codeSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* --------------------------------------------------------------------------
    2. Reset + base
    -------------------------------------------------------------------------- */
@@ -819,6 +857,139 @@ button {
   letter-spacing: 0.02em;
   color: var(--accent);
   user-select: none;
+}
+
+/* Code layer around the portrait. Sits above the photo so the chips read
+   clearly; they are placed at the frame edges so they never cover the face.
+   Purely decorative. */
+.hero-code {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--font-mono);
+  line-height: 1.5;
+}
+
+.hero-code-chip {
+  position: absolute;
+  top: -20px;
+  left: -22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28em;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 14px 28px -16px rgba(23, 22, 20, 0.35);
+  font-size: 0.68rem;
+  color: var(--ink-2);
+  white-space: nowrap;
+  animation: codeFloat 6s ease-in-out infinite;
+}
+
+.hero-code-keyword {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.hero-code-fn {
+  color: var(--warm);
+}
+
+.hero-code-string {
+  color: var(--accent);
+}
+
+.hero-code-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  background: var(--accent);
+  animation: codeBlink 1.1s steps(1) infinite;
+}
+
+.hero-code-brace {
+  position: absolute;
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: var(--line-strong);
+  animation: codeFloat 7s ease-in-out infinite;
+}
+
+.hero-code-brace-tl {
+  top: 26px;
+  left: -16px;
+  animation-delay: -1.5s;
+}
+
+.hero-code-brace-tr {
+  top: 46px;
+  right: -18px;
+  animation-delay: -3s;
+}
+
+.hero-code-brace-bl {
+  bottom: 46px;
+  left: -18px;
+  animation-delay: -4.5s;
+}
+
+.hero-code-brace-br {
+  bottom: 26px;
+  right: -14px;
+  animation-delay: -2.2s;
+}
+
+.hero-code-symbol {
+  position: absolute;
+  top: -18px;
+  right: 16px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  opacity: 0.8;
+  animation: codeFloatAlt 8s ease-in-out infinite;
+}
+
+.hero-code-dot {
+  position: absolute;
+  border-radius: 50%;
+  animation: codeFloat 5.5s ease-in-out infinite;
+}
+
+.hero-code-dot-a {
+  top: 42%;
+  left: -14px;
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  opacity: 0.55;
+  animation-delay: -0.8s;
+}
+
+.hero-code-dot-b {
+  top: 16%;
+  right: -8px;
+  width: 5px;
+  height: 5px;
+  background: var(--warm);
+  opacity: 0.7;
+  animation-delay: -2.6s;
+}
+
+.hero-code-dot-c {
+  bottom: 12%;
+  right: 22px;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--accent);
+  opacity: 0.6;
+  animation-delay: -4s;
 }
 
 .hero-caption {
@@ -2455,6 +2626,39 @@ dialog.modal[open]::backdrop {
     display: none;
   }
 
+  /* Pull the decorative chips inside the frame so they are not clipped on
+     narrow screens. */
+  .hero-code-chip {
+    top: 10px;
+    left: 10px;
+    font-size: 0.62rem;
+  }
+
+  .hero-code-brace-tl {
+    left: 14px;
+  }
+
+  .hero-code-brace-tr,
+  .hero-code-symbol {
+    right: 10px;
+  }
+
+  .hero-code-brace-bl {
+    left: 10px;
+  }
+
+  .hero-code-brace-br {
+    right: 16px;
+  }
+
+  .hero-code-dot-a {
+    left: 8px;
+  }
+
+  .hero-code-dot-b {
+    right: 8px;
+  }
+
   .hero-caption {
     margin-top: 18px;
   }
@@ -2624,6 +2828,10 @@ dialog.modal[open]::backdrop {
   .mobile-menu {
     display: none !important;
   }
+
+  .hero-code {
+    display: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2649,6 +2857,15 @@ dialog.modal[open]::backdrop {
   .status-dot,
   dialog.modal[open],
   dialog.modal[open]::backdrop {
+    animation: none !important;
+  }
+
+  /* The code layer stays as a static decoration; only the motion stops. */
+  .hero-code-chip,
+  .hero-code-brace,
+  .hero-code-symbol,
+  .hero-code-dot,
+  .hero-code-caret {
     animation: none !important;
   }
 
