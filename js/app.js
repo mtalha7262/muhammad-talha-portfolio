@@ -709,6 +709,62 @@ function hydrateFooter(content) {
   if (year) year.textContent = String(new Date().getFullYear());
 }
 
+/* Rebuild the JSON-LD from the live content so structured data always
+   matches what the admin saved (role, current employer, skills, socials). */
+function updateStructuredData(content) {
+  const script = $("#structuredData");
+  if (!script) return;
+  const { profile, experience = [], education = [], skillGroups = [] } = content;
+  const site = "https://www.muhammad-talha.com/";
+  const personId = `${site}#person`;
+  const currentJob = experience.find((job) => job.current) || experience[0];
+  const school = education[0];
+  const knowsAbout = skillGroups
+    .flatMap((group) => group.items || [])
+    .filter((item, index, all) => all.indexOf(item) === index)
+    .slice(0, 24);
+
+  const person = {
+    "@type": "Person",
+    "@id": personId,
+    name: profile.name,
+    jobTitle: profile.role,
+    description: profile.intro || profile.tagline,
+    url: site,
+    image: profile.photo || `${site}og-image.jpg`,
+    email: profile.email ? `mailto:${profile.email}` : undefined,
+    sameAs: (profile.socials || []).map((social) => social.url).filter(Boolean)
+  };
+  if (profile.location) person.homeLocation = { "@type": "Place", name: profile.location };
+  if (currentJob?.company) person.worksFor = { "@type": "Organization", name: currentJob.company };
+  if (school?.school) person.alumniOf = { "@type": "CollegeOrUniversity", name: school.school };
+  if (knowsAbout.length) person.knowsAbout = knowsAbout;
+
+  const data = {
+    "@context": "https://schema.org",
+    "@graph": [
+      person,
+      {
+        "@type": "WebSite",
+        "@id": `${site}#website`,
+        url: site,
+        name: `${profile.name} — Portfolio`,
+        inLanguage: "en",
+        publisher: { "@id": personId }
+      },
+      {
+        "@type": "ProfilePage",
+        "@id": `${site}#webpage`,
+        url: site,
+        name: `${profile.name} — ${profile.role}`,
+        isPartOf: { "@id": `${site}#website` },
+        mainEntity: { "@id": personId }
+      }
+    ]
+  };
+  script.textContent = JSON.stringify(data, null, 2).replace(/</g, "\\u003c");
+}
+
 function hydrate(content) {
   hydrateHeader(content);
   hydrateHero(content);
@@ -720,6 +776,7 @@ function hydrate(content) {
   hydrateFocus(content);
   hydrateContact(content);
   hydrateFooter(content);
+  updateStructuredData(content);
 }
 
 /* --------------------------------------------------------------------------
