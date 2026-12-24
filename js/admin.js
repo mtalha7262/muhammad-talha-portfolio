@@ -1422,7 +1422,7 @@ function buildCopy() {
           "div",
           { class: "grid-2" },
           field("Label", textCtl(root, "sections.work.label", { placeholder: "Selected work" })),
-          field("Heading", textCtl(root, "sections.work.title", { placeholder: "Three builds. Real production outcomes." }))
+          field("Heading", textCtl(root, "sections.work.title", { placeholder: "Real production outcomes." }))
         ),
         field("Intro", textareaCtl(root, "sections.work.intro", { placeholder: "One or two lines introducing the work", short: true }))
       ]

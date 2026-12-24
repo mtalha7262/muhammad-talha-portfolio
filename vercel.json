@@ -1,6 +1,20 @@
 {
   "rewrites": [
-    { "source": "/admin-m", "destination": "/admin-m.html" }
+    { "source": "/admin-m", "destination": "/admin-m.html" },
+    { "source": "/about", "destination": "/about.html" },
+    { "source": "/contact", "destination": "/contact.html" },
+    { "source": "/services/agentic-ai", "destination": "/services/agentic-ai.html" },
+    { "source": "/services/voice-ai", "destination": "/services/voice-ai.html" },
+    { "source": "/services/rag", "destination": "/services/rag.html" },
+    { "source": "/work/nexus", "destination": "/work/nexus.html" },
+    { "source": "/work/salesagent", "destination": "/work/salesagent.html" },
+    { "source": "/work/enviz", "destination": "/work/enviz.html" },
+    { "source": "/experience", "destination": "/experience.html" },
+    { "source": "/skills/python", "destination": "/skills/python.html" },
+    { "source": "/skills/react", "destination": "/skills/react.html" },
+    { "source": "/skills/angular", "destination": "/skills/angular.html" },
+    { "source": "/skills/databases", "destination": "/skills/databases.html" },
+    { "source": "/skills/model-training", "destination": "/skills/model-training.html" }
   ],
   "redirects": [
     { "source": "/index.html", "destination": "/", "permanent": true }

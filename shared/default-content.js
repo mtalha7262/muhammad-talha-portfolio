@@ -15,7 +15,7 @@ export const defaultContent = {
     "initials": "MT",
     "role": "Lead AI/ML Engineer",
     "tagline": "I turn frontier AI into products that ship.",
-    "intro": "I'm Muhammad Talha Sheraz — a AI/ML Engineer building agentic systems, voice AI, and generative platforms that move from prototype to production.",
+    "intro": "I'm Muhammad Talha Sheraz — a Lead AI/ML Engineer building agentic systems, voice AI, and generative platforms that move from prototype to production.",
     "photo": "https://92osfp0glysusybn.public.blob.vercel-storage.com/uploads/mxxc466j-34b3cd31082223d2.webp",
     "photoAlt": "Portrait of Muhammad Talha Sheraz",
     "availability": "Open to opportunities — full-time, contract & projects",
@@ -63,7 +63,7 @@ export const defaultContent = {
   "sections": {
     "work": {
       "label": "Selected work",
-      "title": "Three builds. Real production outcomes.",
+      "title": "Real production outcomes.",
       "intro": "From an AI app builder to an autonomous sales platform and a real-time energy intelligence system — each project ships with a walkthrough film and a feature deck you can read right here on the site."
     },
     "lab": {
@@ -104,7 +104,7 @@ export const defaultContent = {
     "experience": {
       "label": "Experience",
       "title": "A track record of shipping.",
-      "intro": "Three roles, one throughline: taking AI from an idea to a reliable system in production."
+      "intro": "One throughline: taking AI from an idea to a reliable system in production."
     },
     "stack": {
       "label": "Skills & stack",
@@ -132,7 +132,7 @@ export const defaultContent = {
       "intro": "I'm open to full-time roles, contract engagements, and project partnerships in agentic AI, voice platforms, and RAG systems. Share the role or problem you're hiring for — I'll get back to you promptly."
     },
     "footer": {
-      "note": "Built with intent. Deployed on Vercel."
+      "note": "Built with intent."
     }
   },
   "projects": [

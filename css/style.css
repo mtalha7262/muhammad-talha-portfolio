@@ -2061,8 +2061,8 @@ a.contact-row:hover .icon {
 
 .footer-top {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.65fr) minmax(0, 0.9fr);
-  gap: clamp(1.75rem, 4vw, 3.5rem);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.55fr) minmax(0, 0.9fr) minmax(0, 0.68fr) minmax(0, 0.82fr);
+  gap: clamp(1.25rem, 2.5vw, 2.25rem);
 }
 
 .footer-brand p {
@@ -2572,6 +2572,89 @@ dialog.modal[open]::backdrop {
 [data-reveal].is-visible {
   opacity: 1;
   translate: 0 0;
+}
+
+/* --------------------------------------------------------------------------
+   16b. Crawlable links to service, case study and contact pages
+   -------------------------------------------------------------------------- */
+.hero-services {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  max-width: 24rem;
+  margin-top: 22px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.hero-services-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.hero-services a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line-strong);
+  padding-bottom: 1px;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.hero-services a:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.work-case-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-top: clamp(1.75rem, 3vw, 2.5rem);
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.work-case-links span {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.work-case-links a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line-strong);
+  padding-bottom: 1px;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.work-case-links a:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.about-more {
+  margin-top: 22px;
+}
+
+.contact-copy > .contact-remote {
+  margin-top: 14px;
+  max-width: 48ch;
+  font-size: 0.92rem;
+  line-height: 1.66;
+  color: var(--muted);
 }
 
 /* --------------------------------------------------------------------------

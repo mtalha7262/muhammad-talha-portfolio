@@ -757,6 +757,13 @@ function updateStructuredData(content) {
     sameAs: (profile.socials || []).map((social) => social.url).filter(Boolean)
   };
   if (profile.location) person.homeLocation = { "@type": "Place", name: profile.location };
+  person.address = {
+    "@type": "PostalAddress",
+    addressLocality: "Lahore",
+    addressRegion: "Punjab",
+    addressCountry: "PK"
+  };
+  person.areaServed = "Worldwide";
   if (currentJob?.company) person.worksFor = { "@type": "Organization", name: currentJob.company };
   if (school?.school) person.alumniOf = { "@type": "CollegeOrUniversity", name: school.school };
   if (knowsAbout.length) person.knowsAbout = knowsAbout;
