@@ -125,8 +125,29 @@ function hydrateHeader(content) {
   setText("#heroCaptionRole", profile.role);
 
   $$("[data-resume-link]").forEach((link) => {
-    if (profile.resume) link.href = profile.resume;
-    else link.hidden = true;
+    if (!profile.resume) {
+      link.hidden = true;
+      return;
+    }
+    link.href = profile.resume;
+    link.hidden = false;
+    // Same-origin files can download directly; cross-origin Blob URLs ignore
+    // the download attribute, so open them in a new tab instead.
+    let sameOrigin = false;
+    try {
+      sameOrigin = new URL(profile.resume, window.location.href).origin === window.location.origin;
+    } catch {
+      sameOrigin = false;
+    }
+    if (sameOrigin) {
+      link.setAttribute("download", "");
+      link.removeAttribute("target");
+      link.removeAttribute("rel");
+    } else {
+      link.removeAttribute("download");
+      link.setAttribute("target", "_blank");
+      link.setAttribute("rel", "noopener");
+    }
   });
 
   const mobileBrand = $(".mobile-menu-head .brand-mark");
