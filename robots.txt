@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin-m
 Disallow: /api/
 
-Sitemap: https://muhammad-talha-portfolio-ebon.vercel.app/sitemap.xml
+Sitemap: https://www.muhammad-talha.com/sitemap.xml
